@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MeGlobe</title>
+<meta name="claude:search" content="MeGlobe: interactive 3D globe and Solar System simulator, similar to Google Earth combined with a planetarium. Explore Earth, the Moon, the Sun and planets moving in real time; see day and night, seasons, Moon phases, eclipses, satellites, gravity and guided demonstrations of why the Earth is round. Works in several languages and follows the device language.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm planetarium guide, precise and wondering
+   IDEA: an observatory control desk beside a live orrery
+   PICTURE: the 3D globe / Solar System fills the stage edge to edge
+   COLOUR and TYPE: deep space #04060c, sunlight amber accent, ocean blue support; Sora titles, Inter text
+   LAYOUT: top bar with views, stage with time bar, side panel (bottom sheet on phones) */
+:root{color-scheme:dark;--bg:#04060c;--panel:#0b101c;--card:#111829;--ink:#e8edf6;--mut:#9aa6bd;--line:rgba(255,255,255,.09);--sun:#ffb547;--sea:#4aa3ff;--ok:#5ed39a}
+:root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+h2,h3{font-family:Sora,Inter,sans-serif;font-weight:700;line-height:1.15;margin:0 0 .5em;text-wrap:balance}
+h2{font-size:20px}h3{font-size:15px;margin-top:1.3em}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#top{height:56px;display:flex;align-items:center;gap:14px;padding:0 14px;border-bottom:1px solid var(--line);background:#060912}
+.brand{display:flex;align-items:center;gap:9px;font:700 19px Sora,sans-serif;letter-spacing:.01em;white-space:nowrap}
+.brand svg{width:26px;height:26px}
+.seg{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:none;border:1px solid var(--line);background:transparent;border-radius:999px;padding:7px 14px;min-height:38px;color:var(--mut);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:#1b1100;font-weight:600}
+.lang select{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 8px;min-height:38px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#wrap{display:flex;height:calc(100% - 56px)}
+</style>
+<header id="top">
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><radialGradient id="bg1" cx="35%" cy="35%"><stop offset="0" stop-color="#8fd0ff"/><stop offset=".6" stop-color="#2a6fd6"/><stop offset="1" stop-color="#0b2557"/></radialGradient></defs><circle cx="16" cy="16" r="13" fill="url(#bg1)"/><path d="M8 11c3-2 6 0 8-1s3-3 6-1M7 19c3 1 5-1 8 0s5 3 9 1" stroke="#7fe0a0" stroke-width="2.2" fill="none" stroke-linecap="round"/><ellipse cx="16" cy="16" rx="15.5" ry="5" fill="none" stroke="#ffb547" stroke-width="1.2" transform="rotate(-23 16 16)"/></svg><span data-i18n="appName">MeGlobe</span></div>
+  <nav id="views" class="seg" aria-label="views">
+    <button data-view="earth" data-i18n="vEarth">Ziemia i Księżyc</button>
+    <button data-view="system" data-i18n="vSystem">Układ Słoneczny</button>
+    <button data-view="seasons" data-i18n="vSeasons">Pory roku</button>
+    <button data-view="observer" data-i18n="vObserver">Widok z Ziemi</button>
+    <button data-view="planet" data-i18n="vPlanet">Z planet</button>
+  </nav>
+  <label class="lang"><span class="sr" data-i18n="language">Język</span><select id="lang"></select></label>
+</header>
+
+<div id="wrap">
+<style>
+#stage{position:relative;flex:1;overflow:hidden;background:#000;touch-action:none}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;left:0;top:0;font-size:12px;white-space:nowrap;color:#dfe7f5;text-shadow:0 1px 3px #000,0 0 6px #000;padding-left:12px;margin-top:-8px;will-change:transform}
+.lb::before{content:"";position:absolute;left:0;top:5px;width:6px;height:6px;border-radius:50%;background:currentColor}
+.lb.pl{font-weight:600;font-size:13px}.lb.btn{pointer-events:auto;cursor:pointer}
+.lb.sat{color:#9fe9ff;font-size:11px}.lb.city{color:#ffe1a8}.lb.pin{color:var(--sun);font-weight:700;padding-left:13px}.lb.pin::before{left:-7px;top:-9px;width:14px;height:14px;border-radius:50% 50% 50% 0;background:#e5322d;transform:rotate(-45deg);box-shadow:0 1px 3px rgba(0,0,0,.7)}.lb.pin::after{content:"";position:absolute;left:-2.5px;top:-4.5px;width:5px;height:5px;border-radius:50%;background:#fff}.lb.pin.custom{color:#ff8a80}
+.lb.star{color:#cfe0ff;font-size:11px}.lb.star::before{display:none}.lb.dir{font:700 15px Sora,sans-serif;color:#fff;padding:0;margin:-10px 0 0 -6px}.lb.dir::before{display:none}
+.lb.ghost{color:#ffd28a}.lb.nodot::before{display:none}
+#chips{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;pointer-events:none}
+#chips>*{pointer-events:auto}
+.chip{border:1px solid var(--line);background:rgba(8,12,22,.78);backdrop-filter:blur(6px);border-radius:999px;padding:6px 11px;min-height:34px;font-size:13px}
+.chip[aria-pressed=true]{border-color:var(--sun);color:var(--sun)}
+.chip select{background:transparent;border:0;padding:0 2px}.chip.slid{display:flex;align-items:center;gap:6px}.chip.slid input{width:110px;height:24px;accent-color:var(--sun)}
+.hint{font-size:12px;color:var(--mut);background:rgba(8,12,22,.6);padding:5px 10px;border-radius:8px}
+#hud{position:absolute;left:10px;bottom:74px;background:rgba(8,12,22,.82);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.55;max-width:min(330px,calc(100% - 20px))}
+#hud b{color:var(--sun);font-weight:600}
+#hud .r{display:flex;justify-content:space-between;gap:12px}#hud .r span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+#look{position:absolute;right:10px;bottom:74px;display:grid;grid-template-columns:repeat(4,44px);gap:4px}
+#look button{height:40px;border-radius:10px;border:1px solid var(--line);background:rgba(8,12,22,.8);font:700 14px Sora,sans-serif}
+#caption{position:absolute;top:56px;left:10px;width:min(430px,calc(100% - 20px));background:rgba(9,13,24,.92);backdrop-filter:blur(8px);border:1px solid rgba(255,181,71,.35);border-radius:14px;padding:14px 16px 12px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+#caption h3{margin:0 0 6px;color:var(--sun);font-size:17px}
+#caption p{margin:0 0 10px;font-size:14.5px;color:#d7deea;line-height:1.55}
+.capbar{height:3px;background:rgba(255,255,255,.1);border-radius:3px;margin-top:10px;overflow:hidden}.capbar i{display:block;height:100%;width:0;background:var(--sun)}
+#capVoice{padding:0 10px;font-size:12.5px}#capVoice[aria-pressed=true]{background:var(--sun);color:#1b1100;border-color:var(--sun)}
+#vinfo{position:absolute;top:56px;left:10px;width:min(400px,calc(100% - 20px));background:rgba(9,13,24,.92);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px;color:#d7deea;line-height:1.55}
+#pcard{position:absolute;left:10px;bottom:74px;width:min(320px,calc(100% - 20px));max-height:calc(100% - 150px);overflow:auto;background:rgba(9,13,24,.9);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+#cPlanet h4{margin:0 0 6px;color:var(--sun);font-size:16px}#cPlanet p{font-size:13px;color:#cbd4e3;margin:.6em 0 0}#cPlanet{margin-bottom:4px}
+.pcx{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--card)}
+.card.tour{border-color:rgba(255,181,71,.25)}
+.lb.sight{color:#ffe0a0;font-size:12px;font-weight:600;background:rgba(8,12,22,.6);padding:2px 6px;border-radius:6px;margin:-10px 0 0 6px}
+#presSteps{display:none}
+@media (max-aspect-ratio:4/5){
+ body.pres #panel{display:none}
+ body.pres #wrap{display:block;position:relative}
+ body.pres #stage{position:absolute;left:0;right:0;top:0;bottom:33.4vh}
+ body.pres #timebar,body.pres #look{display:none}
+ body.pres #hud{bottom:8px;font-size:11px;max-width:60%}
+ body.pres #caption{position:fixed;top:auto;left:50%;right:0;bottom:0;width:auto;height:33.4vh;border-radius:0;overflow:auto;z-index:8;border-width:1px 0 0 1px;display:flex;flex-direction:column;padding:10px 12px}
+ body.pres #caption p{font-size:13.5px;flex:1;min-height:0;overflow:auto;margin-bottom:6px}
+ body.pres #caption h3{font-size:15px}
+ body.pres #caption .cbtn,body.pres #caption .capbar{flex:none}
+ body.pres #chips{display:none}
+ body.pres #caption .cbtn{flex-wrap:wrap}
+ body.pres #presSteps{display:flex;flex-direction:column;gap:4px;position:fixed;left:0;width:50%;bottom:0;height:33.4vh;overflow:auto;background:var(--panel);border-top:1px solid var(--line);z-index:8;padding:8px}
+ #presSteps button{flex:none;display:flex;gap:8px;align-items:flex-start;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 9px;min-height:44px;font-size:12.5px;color:var(--ink)}
+ #presSteps button b{flex:none;width:22px;height:22px;border-radius:50%;background:#26304a;display:grid;place-items:center;font-size:11px}
+ #presSteps button small{display:block;color:var(--mut);font-size:11px;margin-top:2px}
+ #presSteps button[aria-current=true]{border-color:var(--sun)}#presSteps button[aria-current=true] b{background:var(--sun);color:#1b1100}
+}
+.tabwrap{position:relative;flex:none}.tabArr{position:absolute;top:6px;bottom:0;z-index:2;width:34px;border:0;color:var(--ink);font:700 22px Sora,sans-serif}
+.tabArr.l{left:0;background:linear-gradient(90deg,var(--panel) 60%,transparent)}.tabArr.r{right:0;background:linear-gradient(270deg,var(--panel) 60%,transparent)}
+.tabs{scroll-behavior:smooth;padding-inline:30px;scroll-padding-inline:40px}
+@media(max-width:600px){#chips .hint{display:none}}
+.ptime{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:.4em 0}.ptime input,.ptime select{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;min-height:42px;font-size:16px;color-scheme:dark}
+.lbl{display:flex;flex-direction:column;gap:4px;margin:.4em 0;font-size:13px;color:var(--mut)}.sel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;min-height:42px;color:var(--ink)}
+.eph{border-collapse:collapse;font-size:12px;white-space:nowrap}.eph th,.eph td{padding:5px 7px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}.eph th:first-child,.eph td:first-child{text-align:left;color:var(--ink)}.eph th{color:var(--mut);font-weight:600}
+.list li .bb{display:flex;gap:4px;flex:none}.list li small+small{margin-top:1px}
+.fvgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}.fvgrid label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut)}.fvgrid input,.fvgrid select{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 8px;min-height:40px;font-size:16px;color:var(--ink)}
+.drop{border:1.5px dashed #3a4560;border-radius:12px;padding:16px;text-align:center;margin:.6em 0}.drop.over{border-color:var(--sun);background:rgba(255,181,71,.06)}
+.filebtn{display:inline-flex;align-items:center;cursor:pointer}.filebtn input{position:absolute;width:1px;height:1px;opacity:0}.wide{width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:42px}
+#coordBox{position:absolute;top:56px;left:10px;width:min(340px,calc(100% - 20px));background:rgba(9,13,24,.95);backdrop-filter:blur(8px);border:1px solid rgba(255,181,71,.35);border-radius:14px;padding:14px;z-index:4}
+#coordBox{max-height:calc(100% - 140px);overflow:auto}#cInfo{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px;line-height:1.55;margin-bottom:10px}#cInfo b{color:var(--sun);font-weight:600}#cInfo .r{display:flex;justify-content:space-between;gap:12px}#cInfo .r span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}#cInfo .vhint{font-size:11.5px;color:var(--mut)}
+#coordBox .cityNav{display:flex;gap:6px;align-items:center;margin-bottom:10px}#coordBox .cityNav select{flex:1;min-width:0;min-height:42px}#coordBox .cnb{min-width:44px;min-height:42px;font-size:16px;background:var(--card);color:var(--sun);border:1px solid var(--line);border-radius:9px;cursor:pointer}
+#coordBox h3{margin:0 40px 8px 0;color:var(--sun)}#coordBox label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut);margin-bottom:8px}#coordBox input{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 10px;min-height:42px;font-size:16px;color:var(--ink)}
+.err{color:#ff8a7a;font-size:13px;margin:.2em 0}
+#cur{position:absolute;right:10px;bottom:74px;background:rgba(8,12,22,.8);border:1px solid var(--line);border-radius:9px;padding:5px 9px;font-size:12px;font-variant-numeric:tabular-nums;pointer-events:none}
+#fovBox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:2px solid #ff6b6b;box-shadow:0 0 0 1px rgba(0,0,0,.5);pointer-events:none}#fovBox::after{content:attr(data-l);position:absolute;left:0;top:-20px;font-size:12px;color:#ff9b9b;white-space:nowrap}
+#toast{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);background:rgba(9,13,24,.95);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:13.5px;max-width:calc(100% - 20px);z-index:5}
+.lb.dso{color:#ffd0a0;font-size:11px;padding-left:0;margin:0}.lb.dso::before{display:none}.lb.dso i{position:absolute;left:0;top:0;transform:translate(-50%,-50%);border:1.5px solid rgba(255,190,120,.75);border-radius:50%;width:10px;height:10px}.lb.dso span{position:absolute;left:8px;top:-7px}
+#pv{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:30;display:flex;padding:10px}.pvbox{flex:1;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.pvtop{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--line)}.pvtop h3{margin:0;font-size:16px;color:var(--sun);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pvmain{flex:1;display:flex;min-height:0}.pvstage{position:relative;flex:1;min-width:0;background:#000}#pvCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#pvPix{position:absolute;left:8px;bottom:8px;font-size:12px;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;font-variant-numeric:tabular-nums}
+.pvside{width:290px;flex:none;overflow:auto;padding:12px;border-left:1px solid var(--line)}#pvHist{width:100%;height:80px;display:block;border-radius:6px}#pvHdr{font-size:11px;max-height:220px;overflow:auto;white-space:pre}
+@media(max-width:760px){.pvmain{flex-direction:column}.pvstage{min-height:48vh}.pvside{width:auto;border-left:0;border-top:1px solid var(--line);max-height:40vh}}
+.srch{display:flex;gap:6px;margin:.3em 0}.srch input{flex:1;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:42px;font-size:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:.4em 0}.two select{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;min-height:42px}
+.cbtn{display:flex;gap:6px;align-items:center}.cbtn span{flex:1;font-size:12px;color:var(--mut)}
+.cbtn button,.mbtn{min-width:44px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--card)}
+#loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(8,12,22,.85);padding:10px 16px;border-radius:10px;font-size:13px;color:var(--mut)}
+#timebar{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:rgba(8,12,22,.86);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:14px;padding:7px 8px}
+#timebar button{height:40px;min-width:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px}
+#bPlay{background:var(--sun)!important;color:#1b1100;border-color:var(--sun)!important;font-weight:700}
+#speed{min-width:78px;text-align:center;font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap}
+#clock{flex:1;font-variant-numeric:tabular-nums;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:120px}
+#clock b{color:var(--ink);font-weight:600}
+#dt{background:var(--card);border:1px solid var(--line);border-radius:10px;height:40px;padding:0 8px;color-scheme:dark;max-width:200px}
+@media(max-width:600px){#dt{max-width:150px;font-size:13px}#clock{order:9;flex-basis:100%;min-width:0}#hud{bottom:118px}#look{bottom:118px;grid-template-columns:repeat(4,40px)}}
+</style>
+<section id="stage">
+  <canvas id="gl"></canvas>
+  <div id="labels"></div>
+  <div id="chips"></div>
+  <div id="hud" hidden></div>
+  <div id="look" hidden><button data-az="0">N</button><button data-az="90">E</button><button data-az="180">S</button><button data-az="270">W</button></div>
+  <div id="caption" hidden role="dialog" aria-live="polite"><h3 id="capT"></h3><p id="capX"></p><div class="cbtn"><button id="capPrev" aria-label="prev">‹</button><button id="capAuto" aria-label="pause">❚❚</button><button id="capNext" aria-label="next">›</button><button id="capVoice" aria-pressed="false"></button><span id="capStep"></span><button id="capClose" aria-label="close">✕</button></div><div class="capbar"><i id="capBar"></i></div></div>
+  <div id="vinfo" hidden></div>
+  <div id="coordBox" hidden><h3 data-i18n="coords"></h3><button id="cClose" class="pcx" aria-label="close">✕</button>
+    <div id="cPlanet" hidden></div>
+    <div id="cEarth">
+    <div class="cityNav"><button id="cPrev" class="cnb" aria-label="prev">◀</button><select id="cCity" class="sel" aria-label="city"></select><button id="cNext" class="cnb" aria-label="next">▶</button></div>
+    <div id="cInfo"></div>
+    <label><span data-i18n="cLat"></span><input id="cLat" autocomplete="off" inputmode="text" placeholder="52.2297  /  52°13′47″N"></label>
+    <label><span data-i18n="cLon"></span><input id="cLon" autocomplete="off" inputmode="text" placeholder="21.0122  /  21°00′44″E"></label>
+    <label><span data-i18n="cHeight"></span><input id="cH" inputmode="decimal"></label>
+    <p class="note" data-i18n="cHelp"></p><p class="err" id="cErr"></p><button class="act" id="cSet" data-i18n="cSet"></button></div></div>
+  <div id="cur" hidden></div>
+  <div id="fovBox" hidden></div>
+  <div id="toast" hidden role="status"></div>
+  <div id="loading" data-i18n="loading">Ładowanie mapy świata…</div>
+  <div id="timebar">
+    <button id="bSlow" aria-label="slower">−</button>
+    <button id="bPlay" aria-label="play">❚❚</button>
+    <button id="bFast" aria-label="faster">+</button>
+    <output id="speed"></output>
+    <div id="clock"></div>
+    <input id="dt" type="datetime-local" step="1" aria-label="date">
+    <button id="bNow" data-i18n="now">Teraz</button>
+  </div>
+</section>
+
+<style>
+#panel{width:380px;flex:none;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);padding:6px 6px 0;flex:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;background:transparent;border:0;border-bottom:2px solid transparent;padding:10px 10px;min-height:44px;color:var(--mut);font-size:13.5px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--sun);font-weight:600}
+.tabbody{overflow-y:auto;padding:16px 16px 40px;flex:1}
+.tabbody section[hidden]{display:none}
+.tabbody p{margin:.4em 0 .8em;color:#cbd4e3}
+.note{font-size:12.5px;color:var(--mut)!important}
+.row{display:flex;gap:10px;align-items:center;min-height:40px;cursor:pointer}
+.row input{width:20px;height:20px;accent-color:var(--sun);flex:none}
+input[type=range]{width:100%;accent-color:var(--sun);height:32px}
+label.rng{display:block;margin:.6em 0}label.rng output{float:right;font-variant-numeric:tabular-nums;color:var(--sun)}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:.5em 0}
+.btnrow button,.act{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;min-height:40px;font-size:13px}
+.act{background:var(--sun);color:#1b1100;border-color:var(--sun);font-weight:600}
+.kv{width:100%;border-collapse:collapse;font-size:13px}
+.kv td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.kv td:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink);padding-left:10px}
+.kv td:first-child{color:var(--mut)}
+.list{list-style:none;padding:0;margin:0}
+.list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+.list li small{display:block;color:var(--mut)}
+.list li button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:9px;min-height:36px;padding:4px 12px}
+.phase{display:flex;gap:14px;align-items:center}
+.phase canvas{width:120px;height:120px;flex:none}
+.phase b{font:700 17px Sora,sans-serif;display:block;margin-bottom:4px}
+#phInfo{font-size:13px;color:var(--mut);line-height:1.6}
+.diag{width:100%;aspect-ratio:1;max-width:330px;display:block;margin:6px auto;touch-action:none;cursor:grab}
+.chart{width:100%;height:170px;display:block;margin-top:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+.card h3{margin:0 0 4px}.card p{font-size:13.5px;margin:.2em 0 .7em}
+#sheetBtn{display:none}
+@media(max-width:760px){
+ #wrap{display:block;position:relative}#stage{position:absolute;inset:0}
+ #panel{position:absolute;left:0;right:0;bottom:0;width:auto;height:52vh;border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;transform:translateY(calc(100% - 50px));transition:transform .25s;z-index:5}
+ #panel.open{transform:none}
+ #sheetBtn{display:block;width:100%;height:50px;flex:none;background:transparent;border:0;color:var(--ink);font:600 14px Sora,sans-serif}
+ #sheetBtn::before{content:"";display:block;width:40px;height:4px;border-radius:4px;background:#3a4560;margin:0 auto 6px}
+ #timebar{bottom:58px}#hud,#look,#pcard{bottom:126px}
+ .brand span{display:none}
+}
+@media(max-width:600px){#hud,#look,#pcard{bottom:200px}#hud{font-size:11.5px;padding:7px 10px;max-width:250px}.lang select{max-width:96px}#vinfo{font-size:13px}}
+</style>
+<aside id="panel">
+  <button id="sheetBtn" data-i18n="panelToggle">Panel</button>
+  <div class="tabwrap"><button id="tabL" class="tabArr l" aria-label="‹">‹</button><button id="tabR" class="tabArr r" aria-label="›">›</button>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="tours" data-i18n="tabTours">Prezentacje</button>
+    <button role="tab" data-tab="space" data-i18n="tabSpace">Kosmos</button>
+    <button role="tab" data-tab="sky" data-i18n="tabSky">Niebo</button>
+    <button role="tab" data-tab="photo" data-i18n="tabPhoto">Zdjęcia</button>
+    <button role="tab" data-tab="moon" data-i18n="tabMoon">Księżyc</button>
+    <button role="tab" data-tab="events" data-i18n="tabEvents">Zaćmienia</button>
+    <button role="tab" data-tab="seasons" data-i18n="tabSeasons">Pory roku</button>
+    <button role="tab" data-tab="physics" data-i18n="tabPhysics">Fizyka</button>
+    <button role="tab" data-tab="proofs" data-i18n="tabProofs">Dowody</button>
+    <button role="tab" data-tab="fx" data-i18n="tabFx">Efekty</button>
+  </nav></div>
+  <div class="tabbody">
+    <section data-tab="tours">
+      <h2 data-i18n="toursTitle"></h2>
+      <p data-i18n="toursIntro"></p>
+      <label class="row"><input type="checkbox" id="voiceChk"><span data-i18n="voice"></span></label>
+      <div id="tourList"></div>
+    </section>
+    <section data-tab="space" hidden>
+      <h2 data-i18n="spaceTitle"></h2>
+      <p data-i18n="spaceIntro"></p>
+      <label for="q" data-i18n="goTo"></label>
+      <div class="srch"><input id="q" list="qList" autocomplete="off" data-i18n-ph="qPh"><button id="qGo" class="act" data-i18n="go"></button></div>
+      <datalist id="qList"></datalist>
+      <p class="note" id="qOut"></p>
+      <h3 data-i18n="precTitle"></h3>
+      <div class="ptime"><input type="date" id="pDate" aria-label="date"><input type="time" id="pTime" step="1" aria-label="time"><select id="pZone" aria-label="zone"><option value="dev" data-i18n="tzDev"></option><option value="utc" data-i18n="tzUtc"></option><option value="sol" data-i18n="tzSol"></option></select><button class="act" id="pSet" data-i18n="setTime"></button></div>
+      <table class="kv" id="timeT"></table>
+      <p class="note" data-i18n="precNote"></p>
+      <h3 data-i18n="jumpTitle"></h3>
+      <div class="btnrow" id="jumps"></div>
+      <h3 data-i18n="distTitle"></h3>
+      <div class="two"><select id="dA" aria-label="A"></select><select id="dB" aria-label="B"></select></div>
+      <table class="kv" id="distT"></table>
+      <h3 data-i18n="geoTitle"></h3>
+      <p data-i18n="retroTxt"></p>
+      <label class="row"><input type="checkbox" data-fx="geo"><span data-i18n="fx_geo"></span></label>
+      <h3 data-i18n="linesTitle"></h3>
+      <p data-i18n="linesTxt"></p>
+      <div class="two"><label class="lbl"><span data-i18n="lineFrom"></span><select id="slFrom" class="sel"></select></label><label class="lbl"><span data-i18n="lineTo"></span><select id="slTo" class="sel"></select></label></div>
+      <label class="row"><input type="checkbox" data-fx="sight"><span data-i18n="fx_sight"></span></label>
+      <label class="row"><input type="checkbox" data-fx="sunArc"><span data-i18n="fx_sunArc"></span></label>
+      <h3 data-i18n="beltTitle"></h3>
+      <p data-i18n="beltTxt"></p>
+      <label class="row"><input type="checkbox" data-fx="belt"><span data-i18n="fx_belt"></span></label>
+      <label class="row"><input type="checkbox" data-fx="dwarf"><span data-i18n="fx_dwarf"></span></label>
+      <label class="row"><input type="checkbox" data-fx="moons"><span data-i18n="fx_moons"></span></label>
+      <h3 data-i18n="hzTitle"></h3>
+      <p data-i18n="hzTxt"></p>
+      <label class="row"><input type="checkbox" data-fx="hz"><span data-i18n="fx_hz"></span></label>
+      <h3 data-i18n="skyTitle"></h3>
+      <p data-i18n="skyTxt"></p>
+      <label class="row"><input type="checkbox" data-fx="skyPl"><span data-i18n="fx_skyPl"></span></label>
+      <label class="row"><input type="checkbox" data-fx="skylines"><span data-i18n="fx_skylines"></span></label>
+    </section>
+    <section data-tab="sky" hidden>
+      <h2 data-i18n="skyTabTitle"></h2>
+      <p data-i18n="skyIntro"></p>
+      <h3 data-i18n="nightTitle"></h3>
+      <table class="kv" id="nightT"></table>
+      <h3 data-i18n="altTitle"></h3>
+      <label class="lbl"><span data-i18n="altObj"></span><select id="altObj" class="sel"></select></label>
+      <canvas id="altCv" class="chart"></canvas>
+      <p class="note" id="altInfo"></p>
+      <p class="note" data-i18n="altLegend"></p>
+      <h3 data-i18n="dsoTitle"></h3>
+      <div class="two"><select id="dsoTy" aria-label="type"><option value="all" data-i18n="dsoAll"></option><option value="gal" data-i18n="ty_gal"></option><option value="neb" data-i18n="ty_neb"></option><option value="pn" data-i18n="ty_pn"></option><option value="oc" data-i18n="ty_oc"></option><option value="gc" data-i18n="ty_gc"></option><option value="snr" data-i18n="ty_snr"></option><option value="bh" data-i18n="ty_bh"></option></select>
+      <label class="row"><input type="checkbox" id="dsoVis" checked><span data-i18n="onlyVis"></span></label></div>
+      <ul class="list" id="dsoList"></ul>
+      <h3 data-i18n="ephTitle"></h3>
+      <div class="scroll"><table class="eph" id="ephT"></table></div>
+      <h3 data-i18n="fovTitle"></h3>
+      <p class="note" data-i18n="fovTxt"></p>
+      <div class="fvgrid">
+        <label><span data-i18n="fovMode"></span><select id="fvMode"><option value="cam" data-i18n="fovCam"></option><option value="eye" data-i18n="fovEye"></option></select></label>
+        <label><span data-i18n="focal"></span><input data-fv="f" inputmode="decimal"></label>
+        <label><span data-i18n="aperture"></span><input data-fv="ap" inputmode="decimal"></label>
+        <label><span data-i18n="barlow"></span><input data-fv="bar" inputmode="decimal"></label>
+        <label class="fvCam"><span data-i18n="sensor"></span><select id="fvSensor"></select></label>
+        <label class="fvCam"><span data-i18n="sensorW"></span><input data-fv="sw" inputmode="decimal"></label>
+        <label class="fvCam"><span data-i18n="sensorH"></span><input data-fv="sh" inputmode="decimal"></label>
+        <label class="fvCam"><span data-i18n="pixel"></span><input data-fv="px" inputmode="decimal"></label>
+        <label class="fvEye"><span data-i18n="eyeF"></span><input data-fv="ef" inputmode="decimal"></label>
+        <label class="fvEye"><span data-i18n="afov"></span><input data-fv="afov" inputmode="decimal"></label>
+      </div>
+      <table class="kv" id="fovT"></table>
+      <label class="row"><input type="checkbox" id="fvShow"><span data-i18n="fovShow"></span></label>
+      <button class="act" id="fvAim" data-i18n="fovAim"></button>
+      <h3 data-i18n="overTitle"></h3>
+      <label class="row"><input type="checkbox" data-fx="dso"><span data-i18n="fx_dso"></span></label>
+      <label class="row"><input type="checkbox" data-fx="radec"><span data-i18n="fx_radec"></span></label>
+      <label class="row"><input type="checkbox" data-fx="altaz"><span data-i18n="fx_altaz"></span></label>
+      <label class="row"><input type="checkbox" data-fx="skyPl"><span data-i18n="fx_skyPl"></span></label>
+    </section>
+    <section data-tab="photo" hidden>
+      <h2 data-i18n="photoTitle"></h2>
+      <p data-i18n="photoIntro"></p>
+      <div id="pvDrop" class="drop"><label class="act filebtn"><input type="file" id="pvFile" accept="image/*,.fits,.fit,.fts"><span data-i18n="photoOpen"></span></label><p class="note" data-i18n="photoDrop"></p></div>
+      <button id="pvDemo" data-i18n="photoDemo" class="wide"></button>
+      <p class="note" data-i18n="photoNote"></p>
+    </section>
+    <section data-tab="moon" hidden>
+      <h2 data-i18n="moonTitle"></h2>
+      <div class="phase"><canvas id="phaseCv" width="240" height="240"></canvas><div><b id="phName"></b><div id="phInfo"></div></div></div>
+      <p class="note" data-i18n="phaseDiagHelp"></p>
+      <canvas id="diagCv" class="diag"></canvas>
+      <label class="row"><input type="checkbox" id="mManual"><span data-i18n="manualMoon"></span></label>
+      <input type="range" id="mElong" min="0" max="359" step="1" value="90" aria-label="elongation">
+      <div class="btnrow" id="phBtns"><button data-el="0" data-i18n="pNew"></button><button data-el="90" data-i18n="pFQ"></button><button data-el="180" data-i18n="pFull"></button><button data-el="270" data-i18n="pLQ"></button></div>
+      <label class="row"><input type="checkbox" id="mIncl" checked><span data-i18n="inclMoon"></span></label>
+      <p class="note" data-i18n="inclNote"></p>
+      <h3 data-i18n="compare"></h3>
+      <table class="kv" id="cmpT"></table>
+      <h3 data-i18n="nextPhases"></h3>
+      <ul class="list" id="nextPh"></ul>
+    </section>
+    <section data-tab="events" hidden>
+      <h2 data-i18n="evTitle"></h2>
+      <p data-i18n="evIntro"></p>
+      <h3 data-i18n="findTitle"></h3>
+      <p class="note" data-i18n="findTxt"></p>
+      <div class="btnrow"><button data-find="s,-1">◀ <span data-i18n="solarEcl"></span></button><button data-find="s,1"><span data-i18n="solarEcl"></span> ▶</button><button data-find="l,-1">◀ <span data-i18n="lunarEcl"></span></button><button data-find="l,1"><span data-i18n="lunarEcl"></span> ▶</button></div>
+      <div id="findOut"></div>
+      <h3 data-i18n="solarEcl"></h3><ul class="list" id="eclS"></ul>
+      <h3 data-i18n="lunarEcl"></h3><ul class="list" id="eclL"></ul>
+      <p class="note" data-i18n="eclNote"></p>
+      <div class="card"><h3 data-i18n="dayNight"></h3><p data-i18n="dayNightTxt"></p><button class="act" data-proof="zones" data-i18n="show"></button></div>
+    </section>
+    <section data-tab="seasons" hidden>
+      <h2 data-i18n="seaTitle"></h2>
+      <p data-i18n="seaTxt1"></p>
+      <p data-i18n="seaTxt2"></p>
+      <div class="btnrow" id="seaBtns"><button data-sea="0" data-i18n="eqMar"></button><button data-sea="1" data-i18n="solJun"></button><button data-sea="2" data-i18n="eqSep"></button><button data-sea="3" data-i18n="solDec"></button></div>
+      <label class="rng"><span data-i18n="latitude"></span> <output id="latOut"></output><input type="range" id="seaLat" min="-90" max="90" step="0.5" value="52.2"></label>
+      <div class="btnrow" id="latPre"></div>
+      <table class="kv" id="seaT"></table>
+      <h3 data-i18n="dayChart"></h3>
+      <canvas id="dayCv" class="chart"></canvas>
+    </section>
+    <section data-tab="physics" hidden>
+      <h2 data-i18n="gravTitle"></h2>
+      <p data-i18n="gravTxt"></p>
+      <label class="row"><input type="checkbox" id="gravChk"><span data-i18n="gravArrows"></span></label>
+      <h3 data-i18n="cannonTitle"></h3>
+      <p data-i18n="cannonTxt"></p>
+      <label class="rng"><span data-i18n="speedKms"></span> <output id="vOut"></output><input type="range" id="v0" min="0" max="13" step="0.05" value="7.85"></label>
+      <div class="btnrow" id="vPre"><button data-v="4">4</button><button data-v="7.85">7.85</button><button data-v="9.5">9.5</button><button data-v="11.2">11.2</button><button data-v="12">12</button></div>
+      <button class="act" id="fire" data-i18n="fire"></button>
+      <p class="note" id="cannonOut"></p>
+      <h3 data-i18n="satTitle"></h3>
+      <p data-i18n="satTxt"></p>
+      <table class="kv" id="satT"></table>
+      <h3 data-i18n="weightTitle"></h3>
+      <label class="rng"><span data-i18n="mass"></span> <output id="massOut"></output><input type="range" id="mass" min="5" max="200" step="1" value="70"></label>
+      <table class="kv" id="wT"></table>
+    </section>
+    <section data-tab="proofs" hidden>
+      <h2 data-i18n="proofsTitle"></h2>
+      <p data-i18n="proofsIntro"></p>
+      <div id="proofList"></div>
+    </section>
+    <section data-tab="fx" hidden>
+      <h2 data-i18n="fxTitle"></h2>
+      <div id="fxList"></div>
+      <p class="note" data-i18n="fxNote"></p>
+    </section>
+  </div>
+</aside>
+</div>
+
+<style>
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:20;padding:12px}
+#modal[hidden]{display:none}
+.mbox{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:16px;width:min(760px,100%);max-height:100%;overflow:auto;padding:16px}
+.mbox h3{margin:0 44px 10px 0;font-size:18px;color:var(--sun)}
+#mCanvas{width:100%;aspect-ratio:16/9;display:block;border-radius:10px;background:#000}
+#mCtrl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 16px;margin-top:8px}
+#mOut{font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums;margin-top:6px}
+#mClose{position:absolute;top:10px;right:10px}
+#mText{font-size:14px;color:#cbd4e3}
+</style>
+<div id="presSteps" aria-label="steps"></div>
+<div id="modal" hidden role="dialog" aria-modal="true"><div class="mbox"><h3 id="mTitle"></h3><button id="mClose" class="mbtn" aria-label="close">✕</button><canvas id="mCanvas"></canvas><div id="mCtrl"></div><div id="mOut"></div><p id="mText"></p></div></div>
+
+<div id="pv" hidden role="dialog" aria-modal="true"><div class="pvbox">
+ <div class="pvtop"><h3 id="pvT"></h3><button id="pvClose" class="mbtn" aria-label="close">✕</button></div>
+ <div class="pvmain"><div class="pvstage"><canvas id="pvCv"></canvas><div id="pvPix"></div></div>
+  <div class="pvside">
+   <label class="lbl"><span data-i18n="stretch"></span><select id="pvSt" class="sel"><option value="lin" data-i18n="stLin"></option><option value="sqrt" data-i18n="stSqrt"></option><option value="log" data-i18n="stLog"></option><option value="asinh" data-i18n="stAsinh"></option></select></label>
+   <canvas id="pvHist"></canvas>
+   <label class="rng"><span data-i18n="black"></span><input type="range" id="pvB" min="0" max="1" step="0.001"></label>
+   <label class="rng"><span data-i18n="white"></span><input type="range" id="pvW" min="0" max="1" step="0.001"></label>
+   <label class="rng"><span data-i18n="gammaL"></span> <output id="pvGO"></output><input type="range" id="pvG" min="0.3" max="3" step="0.01"></label>
+   <div class="btnrow"><button id="pvAuto" data-i18n="auto"></button><button id="pvZo">−</button><button id="pvFit" data-i18n="zoomFit"></button><button id="pvZi">+</button></div>
+   <label class="row"><input type="checkbox" id="pvInv"><span data-i18n="invert"></span></label>
+   <label class="lbl"><span data-i18n="palette"></span><select id="pvPal" class="sel"><option value="gray" data-i18n="palGray"></option><option value="heat" data-i18n="palHeat"></option><option value="cool" data-i18n="palCool"></option><option value="rainbow" data-i18n="palRainbow"></option></select></label>
+   <h3 data-i18n="stats"></h3><table class="kv" id="pvStats"></table>
+   <details id="pvHdrW"><summary data-i18n="header"></summary><pre id="pvHdr"></pre></details>
+  </div></div></div></div>
+<script>window.echarts={registerMap:function(n,j){window.__WORLD=j;window.dispatchEvent(new Event('worldready'))}};</script>
+<script async src="https://cdn.jsdelivr.net/npm/echarts@4.9.0/map/js/world.js" onerror="window.__WORLDFAIL=1;window.dispatchEvent(new Event('worldready'))"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
