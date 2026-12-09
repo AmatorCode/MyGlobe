@@ -616,9 +616,9 @@ $$('#views button').forEach(b=>b.onclick=()=>{if(CAP)closeCap();goView(b.dataset
 function renderChips(){const c=$('#chips');let h='';
  if(S.view==='system'){h=['sun',...PL.filter(p=>!p.dwarf||S.fx.dwarf).map(p=>p.k),...(S.fx.dwarf&&!S.fx.geo?['halley']:[])].map(k=>`<button class="chip" data-focus="${k}" aria-pressed="${S.focus===k}">${esc(t(k))}</button>`).join('')+`<button class="chip" id="coordBtn">⌖ ${esc(t('coords'))}</button><span class="hint">${esc(t('hintSystem'))}</span>`}
  else if(S.view==='planet')h=planetChips()+fishChip();
- else if(S.view==='earth'||S.view==='observer'){h=`<label class="chip"><span class="sr">${esc(t('place'))}</span><select id="placeSel">${S.place==='custom'?`<option value="custom" selected>${esc(t('myPlace'))}</option>`:''}${CITIES.map(c=>`<option value="${c.id}" ${c.id===S.place?'selected':''}>${esc(pick(c.n))}</option>`).join('')}</select></label><button class="chip" id="coordBtn">⌖ ${esc(t('coords'))}</button>${S.view==='observer'?fishChip():''}${S.view==='earth'?['grav','rays','cones'].filter(k=>S.fx[k]).map(k=>`<button class="chip offChip" data-off="${k}" title="${esc(t('turnOff'))}">✕ ${esc(t('fx_'+k))}</button>`).join(''):''}<span class="hint">${esc(t(S.view==='earth'?'hintEarth':'hintObs'))}</span>`}
+ else if(S.view==='earth'||S.view==='observer'){h=`<label class="chip"><span class="sr">${esc(t('place'))}</span><select id="placeSel">${S.place==='custom'?`<option value="custom" selected>${esc(t('myPlace'))}</option>`:''}${CITIES.map(c=>`<option value="${c.id}" ${c.id===S.place?'selected':''}>${esc(pick(c.n))}</option>`).join('')}</select></label><button class="chip" id="coordBtn">⌖ ${esc(t('coords'))}</button>${S.view==='observer'?fishChip():''}${S.view==='earth'?['rays','cones','grav'].map(k=>`<button class="chip offChip" data-off="${k}" title="${esc(t('fx_'+k))}" aria-pressed="${!!S.fx[k]}">${S.fx[k]?'✓':'○'} ${esc(t('chip_'+k))}</button>`).join(''):''}<span class="hint">${esc(t(S.view==='earth'?'hintEarth':'hintObs'))}</span>`}
  else h=`<span class="hint">${esc(t('hintSeasons'))}</span>`;c.innerHTML=`<button class="chip" id="viBtn" aria-pressed="${!$('#vinfo').hidden}">? ${esc(t('whatSee'))}</button>`+h;$('#vinfo').textContent=t('vi_'+S.view);$('#viBtn').onclick=()=>{const b=$('#vinfo');b.hidden=!b.hidden;$('#viBtn').setAttribute('aria-pressed',!b.hidden)};
- $$('#chips .offChip').forEach(b=>b.onclick=()=>{S.fx[b.dataset.off]=0;syncFx();renderChips()});const ps=$('#placeSel');if(ps)ps.addEventListener('change',()=>setPlace(ps.value,true));bindPlanetChips();bindFish()}
+ $$('#chips .offChip').forEach(b=>b.onclick=()=>{const k=b.dataset.off;S.fx[k]=S.fx[k]?0:1;syncFx();renderChips()});const ps=$('#placeSel');if(ps)ps.addEventListener('change',()=>setPlace(ps.value,true));bindPlanetChips();bindFish()}
 function setPlace(id,fly){const c=city(id);if(c){S.place=id;S.lat=c.lat;S.lon=c.lon}npKey='';renderChips();riseCache='';
  if(fly&&S.view==='earth'){EB.tilt.updateMatrixWorld(true);const p=ll2v(S.lat,S.lon,1,V());EB.spin.localToWorld(p);const d=Math.max(2.2,camB.position.length());camTo(camB,ctlB,p.multiplyScalar(d),V(),1.4)}}
 
@@ -656,9 +656,16 @@ $('#mass').oninput=e=>{S.mass=+e.target.value;renderWeights()};
 const FXK=['sunArc','dso','radec','altaz','orbits','labels','atmo','clouds','stars','grid','axis','cones','rays','sats','cities','grav','realMoon','realScale','dwarf','moons','belt','hz','geo','skyPl','skylines'];
 function renderFx(){$('#fxList').innerHTML=FXK.map(k=>`<label class="row"><input type="checkbox" data-fx="${k}" ${S.fx[k]?'checked':''}><span>${esc(t('fx_'+k))}</span></label>`).join('');
 }
-document.addEventListener('change',e=>{const i=e.target.closest&&e.target.closest('input[data-fx]');if(!i)return;const k=i.dataset.fx;S.fx[k]=i.checked?1:0;
+document.addEventListener('change',e=>{const i=e.target.closest&&e.target.closest('input[data-fx]');if(!i)return;const k=i.dataset.fx;S.fx[k]=i.checked?1:0;if(k==='stars'&&!i.checked)S.fx.radec=0;
  if(k==='realScale'||k==='geo'){layoutKey='';if(i.checked&&S.view!=='system')goView('system')}if((k==='hz'||k==='belt'||k==='dwarf'||k==='moons')&&i.checked&&S.view!=='system')goView('system');
- if((k==='skyPl'||k==='skylines')&&i.checked&&S.view!=='observer')goView('observer');if(k==='sunArc'&&i.checked&&S.view!=='observer'&&S.view!=='planet')goView('observer');if(k==='grav'&&i.checked&&S.view!=='earth')goView('earth',true);syncFx();renderChips()});
+ if((k==='skyPl'||k==='skylines')&&i.checked&&S.view!=='observer')goView('observer');if(k==='sunArc'&&i.checked&&S.view!=='observer'&&S.view!=='planet')goView('observer');if(i.checked){const v=S.view;
+  if(['grav','cones','rays','sats','cities','realMoon'].includes(k)&&v!=='earth')goView('earth',true);
+  else if(['atmo','clouds','grid','axis'].includes(k)&&v!=='earth'&&v!=='system')goView('earth',true);
+  else if(['radec','altaz'].includes(k)&&v!=='observer')goView('observer');
+  if(k==='radec')S.fx.stars=1;
+  else if(k==='dso'&&v!=='observer'&&v!=='planet')goView('observer');
+  if(['dso','stars','skyPl','radec','altaz'].includes(k)&&S.view==='observer'&&sunAlt(S.ms,S.lat,S.lon).alt>-6)toast(t('nightOnly'))}
+ syncFx();renderChips()});
 function syncFx(){$$('input[data-fx]').forEach(i=>i.checked=!!S.fx[i.dataset.fx]);$('#gravChk').checked=!!S.fx.grav;if(S.view==='earth'&&typeof renderChips==='function')renderChips()}
 const PROOFS=['lunar','ships','sunset','stars','erat','zones','polar','curve','flight','gps','planets','gravity','phases','solar'];
 function renderProofs(){$('#proofList').innerHTML=PROOFS.map(id=>`<div class="card"><h3>${esc(t('pr_'+id+'_t'))}</h3><p>${esc(proofText(id))}</p><button class="act" data-proof="${id}">${esc(t('show'))}</button></div>`).join('')}
@@ -1308,13 +1315,13 @@ function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
  stepAnims(dt);tickCap(dt);stepCannon(dt);updB(S.ms);
  const fx=S.fx,v=S.view;
  if(v==='planet'){updPlanet(S.ms,dt);trackP();updArcsP();R.setClearColor(0);if(S.fish!=='off')renderFish(SP,camP.position,PFR);else{PROJ=null;R.render(SP,camP)}updLabels(camP,'P',W,H);skyPost(false)}
- else if(v==='system'||v==='seasons'){updA(S.ms);ctlA.update();starsA.grp.position.copy(camA.position);starsA.grp.rotation.x=-23.44*D2R;starsA.grp.visible=!!fx.stars;R.setClearColor(0x000000);R.render(SA,camA);updLabels(camA,'A',W,H)}
+ else if(v==='system'||v==='seasons'){updA(S.ms);ctlA.update();starsA.grp.position.copy(camA.position);starsA.grp.rotation.x=-23.44*D2R;starsA.grp.visible=!!fx.stars;if(starsA.mat.uniforms.op)starsA.mat.uniforms.op.value=S.starB||1;R.setClearColor(0x000000);R.render(SA,camA);updLabels(camA,'A',W,H)}
  else{const obs=v==='observer';EB.atmo.visible=fx.atmo&&!obs;EB.clouds.visible=fx.clouds&&!obs;EB.grid.visible=!!fx.grid;EB.axis.visible=fx.axis&&!obs;cones.visible=fx.cones&&!obs;rays.visible=fx.rays&&!obs;satG.visible=!!fx.sats;gravG.visible=fx.grav&&!obs;
   moonOrbit.visible=nodeLine.visible=fx.orbits&&!obs;pin.visible=!obs;pin.position.copy(ll2v(S.lat,S.lon,1.02,V()));pin.quaternion.setFromUnitVectors(Y,tmp.copy(pin.position).normalize().negate());
   trail.visible=ball.visible=mtn.visible=CN.n>0&&!obs;
   let cam=camB;skyDome.visible=obs;EB.mat.uniforms.hz.value=obs?1:0;MB.mat.uniforms.sa.value=0;if(obs){updObserver();cam=camO;{const sa0=Math.sin((ST.sunAltObs!=null?ST.sunAltObs:0)*D2R);skyDome.position.copy(camO.position);skyMat.uniforms.up.value.copy(OBS.up);skyMat.uniforms.sun.value.copy(sunDirB);hazeCol(sa0,EB.mat.uniforms.haze.value);MB.mat.uniforms.sa.value=smooth(-.1,.15,sa0)}const a=ST.sunAltObs!=null?ST.sunAltObs:sunAlt(S.ms,S.lat,S.lon).alt;cTmp.copy(cNight).lerp(cDay,smooth(-8,10,a));cTmp.lerp(cTw,Math.exp(-(((a+1)/5)**2))*.45*(1-smooth(0,10,a)));R.setClearColor(cTmp);starsB.mat.uniforms.op.value=(1-smooth(-14,-3,a))*(S.starB||1)}
   else{ctlB.rotateSpeed=clamp((camB.position.length()-1)*.45,.04,.6);ctlB.zoomSpeed=1;ctlB.update();R.setClearColor(0x000000);starsB.mat.uniforms.op.value=S.starB||1}
-  starsB.mw.mat.uniforms.op.value=starsB.mat.uniforms.op.value*(obs?1:.8);starsB.grp.position.copy(cam.position);starsB.grp.rotation.x=EB.tilt.rotation.x;starsB.grp.visible=!!fx.stars||(obs&&!!fx.skylines);starsB.lm.opacity=obs?.35:.18;
+  starsB.mw.mat.uniforms.op.value=starsB.mat.uniforms.op.value*(obs?1:.8);starsB.grp.position.copy(cam.position);starsB.grp.rotation.x=EB.tilt.rotation.x;starsB.grp.visible=!!fx.stars;starsB.lm.opacity=obs?.35:.18;
   SKY.grp.visible=obs&&!!fx.skyPl;if(obs&&(fx.skyPl||fx.sunArc)){updSky(S.ms,cam,smooth(-9,2,ST.sunAltObs!=null?ST.sunAltObs:0));SKY.mat.uniforms.op.value=1}updArcsB();eclLine.visible=equLine.visible=obs&&!!fx.skylines;eclLine.position.copy(cam.position);
   skyPre(obs);if(obs&&S.fish!=='off')renderFish(SB,camO.position,OBS);else{PROJ=null;R.render(SB,cam)}updLabels(cam,'B',W,H);skyPost(obs&&S.fish==='off')}
  uiTick(false);requestAnimationFrame(frame)}
@@ -1329,5 +1336,5 @@ const h0=(location.hash||'').slice(1);goView(['system','earth','seasons','observ
 updB(S.ms);EB.tilt.updateMatrixWorld(true);{const p=ll2v(S.lat,S.lon,1,V());EB.spin.localToWorld(p);camB.position.copy(p.normalize().multiplyScalar(3.4).add(V().set(0,.6,0)));ctlB.target.set(0,0,0)}
 resetCamA();
 requestAnimationFrame(frame);
-if(location.protocol==='file:')window.__dbg={eCv,lCv,moonCv,paintEarth,PV,standOn,PA,MA,S,camA,ctlA,camO,gravG,rays};
+if(location.protocol==='file:')window.__dbg={eCv,lCv,moonCv,paintEarth,PV,standOn,PA,MA,S,camA,ctlA,camO,gravG,rays,SA,SB,SP,EB,MB};
 }
