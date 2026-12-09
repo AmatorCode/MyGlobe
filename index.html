@@ -39,6 +39,8 @@ button{cursor:pointer}
 .lang select{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 8px;min-height:38px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 #wrap{display:flex;height:calc(100% - 56px)}
+#linkList .lk{display:grid;grid-template-columns:1fr 1fr 34px 34px;gap:6px;align-items:center;margin-bottom:6px}#linkList input[type=color]{width:34px;height:34px;border:0;background:none;padding:0}#linkList .x{height:34px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--txt);cursor:pointer}
+body.lbl-s #labels .lb{font-size:10px}body.lbl-l #labels .lb{font-size:16px}
 </style>
 <header id="top">
   <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><radialGradient id="bg1" cx="35%" cy="35%"><stop offset="0" stop-color="#8fd0ff"/><stop offset=".6" stop-color="#2a6fd6"/><stop offset="1" stop-color="#0b2557"/></radialGradient></defs><circle cx="16" cy="16" r="13" fill="url(#bg1)"/><path d="M8 11c3-2 6 0 8-1s3-3 6-1M7 19c3 1 5-1 8 0s5 3 9 1" stroke="#7fe0a0" stroke-width="2.2" fill="none" stroke-linecap="round"/><ellipse cx="16" cy="16" rx="15.5" ry="5" fill="none" stroke="#ffb547" stroke-width="1.2" transform="rotate(-23 16 16)"/></svg><span data-i18n="appName">MeGlobe</span></div>
@@ -227,6 +229,7 @@ label.rng{display:block;margin:.6em 0}label.rng output{float:right;font-variant-
   <nav class="tabs" role="tablist">
     <button role="tab" data-tab="tours" data-i18n="tabTours">Prezentacje</button>
     <button role="tab" data-tab="space" data-i18n="tabSpace">Kosmos</button>
+    <button role="tab" data-tab="link" data-i18n="tabLink">Połącz linią</button>
     <button role="tab" data-tab="sky" data-i18n="tabSky">Niebo</button>
     <button role="tab" data-tab="photo" data-i18n="tabPhoto">Zdjęcia</button>
     <button role="tab" data-tab="moon" data-i18n="tabMoon">Księżyc</button>
@@ -262,11 +265,6 @@ label.rng{display:block;margin:.6em 0}label.rng output{float:right;font-variant-
       <h3 data-i18n="geoTitle"></h3>
       <p data-i18n="retroTxt"></p>
       <label class="row"><input type="checkbox" data-fx="geo"><span data-i18n="fx_geo"></span></label>
-      <h3 data-i18n="linesTitle"></h3>
-      <p data-i18n="linesTxt"></p>
-      <div class="two"><label class="lbl"><span data-i18n="lineFrom"></span><select id="slFrom" class="sel"></select></label><label class="lbl"><span data-i18n="lineTo"></span><select id="slTo" class="sel"></select></label></div>
-      <label class="row"><input type="checkbox" data-fx="sight"><span data-i18n="fx_sight"></span></label>
-      <label class="row"><input type="checkbox" data-fx="sunArc"><span data-i18n="fx_sunArc"></span></label>
       <h3 data-i18n="beltTitle"></h3>
       <p data-i18n="beltTxt"></p>
       <label class="row"><input type="checkbox" data-fx="belt"><span data-i18n="fx_belt"></span></label>
@@ -279,6 +277,14 @@ label.rng{display:block;margin:.6em 0}label.rng output{float:right;font-variant-
       <p data-i18n="skyTxt"></p>
       <label class="row"><input type="checkbox" data-fx="skyPl"><span data-i18n="fx_skyPl"></span></label>
       <label class="row"><input type="checkbox" data-fx="skylines"><span data-i18n="fx_skylines"></span></label>
+    </section>
+    <section data-tab="link" hidden>
+      <h3 data-i18n="linkTitle"></h3>
+      <p data-i18n="linkTxt"></p>
+      <div id="linkList"></div>
+      <div class="two"><button id="linkAdd" class="act" data-i18n="linkAdd"></button><button id="linkClear" class="act" data-i18n="linkClear"></button></div>
+      <label class="row"><input type="checkbox" data-fx="sunArc"><span data-i18n="fx_sunArc"></span></label>
+      <p class="mut" data-i18n="linkSkyTxt"></p>
     </section>
     <section data-tab="sky" hidden>
       <h2 data-i18n="skyTabTitle"></h2>
@@ -387,9 +393,16 @@ label.rng{display:block;margin:.6em 0}label.rng output{float:right;font-variant-
       <div id="proofList"></div>
     </section>
     <section data-tab="fx" hidden>
+      <h3 data-i18n="optTitle"></h3>
+      <label class="lbl"><span data-i18n="optPmag"></span> <b id="pmagV">1×</b><input type="range" id="pmag" min="1" max="6" step=".5" value="1"></label>
+      <label class="lbl"><span data-i18n="optStar"></span> <b id="starV">100%</b><input type="range" id="starB" min="30" max="250" step="10" value="100"></label>
+      <label class="lbl"><span data-i18n="optLbl"></span><select id="lblSize" class="sel"><option value="s" data-i18n="optS"></option><option value="m" selected data-i18n="optM"></option><option value="l" data-i18n="optL"></option></select></label>
+      <label class="row"><input type="checkbox" id="fxRestore" checked><span data-i18n="optRestore"></span></label>
       <h2 data-i18n="fxTitle"></h2>
       <div id="fxList"></div>
       <p class="note" data-i18n="fxNote"></p>
+      <h3 data-i18n="licTitle"></h3>
+      <p class="note" data-i18n="licTxt"></p>
     </section>
   </div>
 </aside>

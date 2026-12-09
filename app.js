@@ -117,8 +117,8 @@ function helio(p,ms){const q=elems(p,ms),M=n180(q.L-q.wp)*D2R;let E=M+q.e*Math.s
 // ================= state =================
 const SPEEDS=[1,10,60,600,3600,21600,86400,604800,2629800,31557600];
 const SPU=[[1,'uS'],[10,'uS'],[1,'uMin'],[10,'uMin'],[1,'uH'],[6,'uH'],[1,'uD'],[1,'uW'],[1,'uMo'],[1,'uY']];
-const S={tz:'dev',hm:2,view:'earth',ms:Date.now(),sk:13,playing:true,manual:false,elong:90,incl:true,place:'waw',lat:52.23,lon:21.01,az:200,alt:6,h:.0004,seaLat:52.2,v0:7.85,mass:70,focus:'earth',
- fx:{orbits:1,labels:1,atmo:1,clouds:1,stars:1,grid:0,axis:1,cones:0,rays:0,sats:0,cities:1,grav:0,realMoon:1,realScale:0,dwarf:1,moons:1,belt:1,hz:0,geo:0,skyPl:1,skylines:0,dso:1,radec:0,altaz:0,sight:0,sunArc:0}};
+const S={tz:'dev',hm:2,view:'earth',ms:Date.now(),sk:10,playing:true,manual:false,elong:90,incl:true,place:'waw',lat:52.23,lon:21.01,az:200,alt:6,h:.0004,seaLat:52.2,v0:7.85,mass:70,focus:'earth',
+ fx:{orbits:1,labels:1,atmo:1,clouds:1,stars:1,grid:0,axis:1,cones:0,rays:0,sats:0,cities:1,grav:0,realMoon:1,realScale:0,dwarf:1,moons:1,belt:1,hz:0,geo:0,skyPl:1,skylines:0,dso:1,radec:0,altaz:0,sunArc:0}};
 const speed=()=>S.sk<10?-SPEEDS[9-S.sk]:SPEEDS[S.sk-10];
 const CITIES=[
  ['waw',52.23,21.01,'Warszawa|Warsaw|Warschau|Varsovia|Varsovie|Варшава'],['krk',50.06,19.94,'Kraków|Kraków|Krakau|Cracovia|Cracovie|Краків'],['lon',51.51,-.13,'Londyn|London|London|Londres|Londres|Лондон'],
@@ -551,7 +551,7 @@ function updA(ms){const sea=S.view==='seasons',real=S.fx.realScale&&!sea,geo=GEO
  const s=sunEcl(ms),hrs=dJ(ms)*24,days=dJ(ms);
  const sunR=sea?8:real?400*695700/AU:7;sunA.scale.setScalar(sunR);placeA([0,0,0],sunA.position);sunAGlow.position.copy(sunA.position);sunLight.position.copy(sunA.position);sunAGlow.scale.setScalar(sea?60:real?40:70);
  for(const p of PL){const o=PA[p.k];placeA(helio(p,ms),o.pos);o.grp.position.copy(o.pos);
-  const rad=sea?5:real?400*p.rkm/AU:1.1*Math.sqrt(p.rkm/6371)*(p.dwarf?1.6:1);o.grp.scale.setScalar(rad);o.rad=rad;const show=(!sea||p.k==='earth')&&(!p.dwarf||!!S.fx.dwarf);o.grp.visible=show;o.orbit.visible=show&&!!S.fx.orbits&&!geo;
+  const rad=(sea?5:real?400*p.rkm/AU:1.1*Math.sqrt(p.rkm/6371)*(p.dwarf?1.6:1))*(sea?1:S.pmag||1);o.grp.scale.setScalar(rad);o.rad=rad;const show=(!sea||p.k==='earth')&&(!p.dwarf||!!S.fx.dwarf);o.grp.visible=show;o.orbit.visible=show&&!!S.fx.orbits&&!geo;
   if(o.spin)o.spin.rotation.y=(hrs/p.rot*TAU)%TAU}
  const ep=PA.earth.pos;EA.tilt.rotation.x=-s.eps*D2R;EA.spin.rotation.y=gmst(ms)*D2R;tmp.copy(sunA.position).sub(ep).normalize();
  EA.mat.uniforms.sunDir.value.copy(tmp);EA.cm.uniforms.sunDir.value.copy(tmp);EA.am.uniforms.sunDir.value.copy(tmp);EA.mat.uniforms.ecl.value=0;
@@ -616,9 +616,9 @@ $$('#views button').forEach(b=>b.onclick=()=>{if(CAP)closeCap();goView(b.dataset
 function renderChips(){const c=$('#chips');let h='';
  if(S.view==='system'){h=['sun',...PL.filter(p=>!p.dwarf||S.fx.dwarf).map(p=>p.k),...(S.fx.dwarf&&!S.fx.geo?['halley']:[])].map(k=>`<button class="chip" data-focus="${k}" aria-pressed="${S.focus===k}">${esc(t(k))}</button>`).join('')+`<button class="chip" id="coordBtn">⌖ ${esc(t('coords'))}</button><span class="hint">${esc(t('hintSystem'))}</span>`}
  else if(S.view==='planet')h=planetChips()+fishChip();
- else if(S.view==='earth'||S.view==='observer'){h=`<label class="chip"><span class="sr">${esc(t('place'))}</span><select id="placeSel">${S.place==='custom'?`<option value="custom" selected>${esc(t('myPlace'))}</option>`:''}${CITIES.map(c=>`<option value="${c.id}" ${c.id===S.place?'selected':''}>${esc(pick(c.n))}</option>`).join('')}</select></label><button class="chip" id="coordBtn">⌖ ${esc(t('coords'))}</button>${S.view==='observer'?fishChip():''}<span class="hint">${esc(t(S.view==='earth'?'hintEarth':'hintObs'))}</span>`}
+ else if(S.view==='earth'||S.view==='observer'){h=`<label class="chip"><span class="sr">${esc(t('place'))}</span><select id="placeSel">${S.place==='custom'?`<option value="custom" selected>${esc(t('myPlace'))}</option>`:''}${CITIES.map(c=>`<option value="${c.id}" ${c.id===S.place?'selected':''}>${esc(pick(c.n))}</option>`).join('')}</select></label><button class="chip" id="coordBtn">⌖ ${esc(t('coords'))}</button>${S.view==='observer'?fishChip():''}${S.view==='earth'?['grav','rays','cones'].filter(k=>S.fx[k]).map(k=>`<button class="chip offChip" data-off="${k}" title="${esc(t('turnOff'))}">✕ ${esc(t('fx_'+k))}</button>`).join(''):''}<span class="hint">${esc(t(S.view==='earth'?'hintEarth':'hintObs'))}</span>`}
  else h=`<span class="hint">${esc(t('hintSeasons'))}</span>`;c.innerHTML=`<button class="chip" id="viBtn" aria-pressed="${!$('#vinfo').hidden}">? ${esc(t('whatSee'))}</button>`+h;$('#vinfo').textContent=t('vi_'+S.view);$('#viBtn').onclick=()=>{const b=$('#vinfo');b.hidden=!b.hidden;$('#viBtn').setAttribute('aria-pressed',!b.hidden)};
- const ps=$('#placeSel');if(ps)ps.addEventListener('change',()=>setPlace(ps.value,true));bindPlanetChips();bindFish()}
+ $$('#chips .offChip').forEach(b=>b.onclick=()=>{S.fx[b.dataset.off]=0;syncFx();renderChips()});const ps=$('#placeSel');if(ps)ps.addEventListener('change',()=>setPlace(ps.value,true));bindPlanetChips();bindFish()}
 function setPlace(id,fly){const c=city(id);if(c){S.place=id;S.lat=c.lat;S.lon=c.lon}npKey='';renderChips();riseCache='';
  if(fly&&S.view==='earth'){EB.tilt.updateMatrixWorld(true);const p=ll2v(S.lat,S.lon,1,V());EB.spin.localToWorld(p);const d=Math.max(2.2,camB.position.length());camTo(camB,ctlB,p.multiplyScalar(d),V(),1.4)}}
 
@@ -648,15 +648,18 @@ const seaLat=$('#seaLat');seaLat.oninput=()=>{S.seaLat=+seaLat.value};
 $('#v0').oninput=e=>{S.v0=+e.target.value;$('#vOut').textContent=nf(S.v0,2)+' km/s'};
 $$('#vPre button').forEach(b=>b.onclick=()=>{S.v0=+b.dataset.v;$('#v0').value=S.v0;$('#vOut').textContent=nf(S.v0,2)+' km/s';fire()});
 $('#fire').onclick=fire;
+$('#pmag').oninput=e=>{S.pmag=+e.target.value;$('#pmagV').textContent=S.pmag+'×';if(S.view!=='system')goView('system')};
+$('#starB').oninput=e=>{S.starB=+e.target.value/100;$('#starV').textContent=e.target.value+'%'};
+$('#lblSize').onchange=e=>{document.body.classList.remove('lbl-s','lbl-l');if(e.target.value!=='m')document.body.classList.add('lbl-'+e.target.value)};
 $('#gravChk').onchange=e=>{S.fx.grav=e.target.checked?1:0;syncFx();if(S.fx.grav&&S.view!=='earth')goView('earth',true)};
 $('#mass').oninput=e=>{S.mass=+e.target.value;renderWeights()};
-const FXK=['sight','sunArc','dso','radec','altaz','orbits','labels','atmo','clouds','stars','grid','axis','cones','rays','sats','cities','grav','realMoon','realScale','dwarf','moons','belt','hz','geo','skyPl','skylines'];
+const FXK=['sunArc','dso','radec','altaz','orbits','labels','atmo','clouds','stars','grid','axis','cones','rays','sats','cities','grav','realMoon','realScale','dwarf','moons','belt','hz','geo','skyPl','skylines'];
 function renderFx(){$('#fxList').innerHTML=FXK.map(k=>`<label class="row"><input type="checkbox" data-fx="${k}" ${S.fx[k]?'checked':''}><span>${esc(t('fx_'+k))}</span></label>`).join('');
 }
 document.addEventListener('change',e=>{const i=e.target.closest&&e.target.closest('input[data-fx]');if(!i)return;const k=i.dataset.fx;S.fx[k]=i.checked?1:0;
  if(k==='realScale'||k==='geo'){layoutKey='';if(i.checked&&S.view!=='system')goView('system')}if((k==='hz'||k==='belt'||k==='dwarf'||k==='moons')&&i.checked&&S.view!=='system')goView('system');
- if((k==='skyPl'||k==='skylines')&&i.checked&&S.view!=='observer')goView('observer');if(k==='sight'&&i.checked&&S.view!=='system')goView('system');if(k==='sunArc'&&i.checked&&S.view!=='observer'&&S.view!=='planet')goView('observer');if(k==='grav'&&i.checked&&S.view!=='earth')goView('earth',true);syncFx();renderChips()});
-function syncFx(){$$('input[data-fx]').forEach(i=>i.checked=!!S.fx[i.dataset.fx]);$('#gravChk').checked=!!S.fx.grav}
+ if((k==='skyPl'||k==='skylines')&&i.checked&&S.view!=='observer')goView('observer');if(k==='sunArc'&&i.checked&&S.view!=='observer'&&S.view!=='planet')goView('observer');if(k==='grav'&&i.checked&&S.view!=='earth')goView('earth',true);syncFx();renderChips()});
+function syncFx(){$$('input[data-fx]').forEach(i=>i.checked=!!S.fx[i.dataset.fx]);$('#gravChk').checked=!!S.fx.grav;if(S.view==='earth'&&typeof renderChips==='function')renderChips()}
 const PROOFS=['lunar','ships','sunset','stars','erat','zones','polar','curve','flight','gps','planets','gravity','phases','solar'];
 function renderProofs(){$('#proofList').innerHTML=PROOFS.map(id=>`<div class="card"><h3>${esc(t('pr_'+id+'_t'))}</h3><p>${esc(proofText(id))}</p><button class="act" data-proof="${id}">${esc(t('show'))}</button></div>`).join('')}
 function proofText(id){if(id==='flight'){const a=city('syd'),b=city('scl');return t('pr_flight_x').replace('{g}',nf(Math.round(gcDist(a.lat,a.lon,b.lat,b.lon)/100)*100)).replace('{f}',nf(Math.round(flatDist(a.lat,a.lon,b.lat,b.lon)/100)*100))}return t('pr_'+id+'_x')}
@@ -881,7 +884,7 @@ function updPlanet(ms,dt){const k=S.pk,O=bodyAU(k,ms);PFR.O=O;const P=poleVec(k,
  pSunAlt=Math.asin(clamp(PFR.sun.dot(PFR.up),-1,1))*R2D;const sk=PSKY[k],sa=Math.sin(pSunAlt*D2R);pSky.visible=true;const u=pSkyMat.uniforms;u.up.value.copy(PFR.up);u.sun.value.copy(PFR.sun);
  if(sk){u.zc.value.setRGB(...sk.z);u.hc.value.setRGB(...sk.h);u.tc.value.setRGB(...sk.tw);u.gc.value.setRGB(...sk.g);u.atm.value=sk.atm}else{u.atm.value=0;u.gc.value.setRGB(0,0,0)}
  const day=sk?smooth(-.15,.12,sa)*sk.atm:0;groundMat.uniforms.hz.value=sk?1:0;groundMat.uniforms.haze.value.setRGB(...(sk?sk.h:[0,0,0])).multiplyScalar(Math.max(.05,day));
- const sOp=clamp(1-day*1.15-(sk?sk.veil:0),0,1);starsP.mat.uniforms.op.value=sOp;starsP.mw.mat.uniforms.op.value=sOp*(sk?.6:1);starsP.grp.visible=!!S.fx.stars;
+ const sOp=clamp(1-day*1.15-(sk?sk.veil:0),0,1);starsP.mat.uniforms.op.value=sOp*(S.starB||1);starsP.mw.mat.uniforms.op.value=sOp*(sk?.6:1);starsP.grp.visible=!!S.fx.stars;
  const dS=Math.hypot(...O),angS=Math.atan(695700/(dS*AU));pSunSpr.position.copy(PFR.sun).multiplyScalar(3000);pSunSpr.scale.setScalar(Math.max(3000*2*angS/.72,4));pSunGlow.position.copy(pSunSpr.position);pSunGlow.scale.setScalar(clamp(520/dS,25,900));
  const pa=PBpts.g.attributes.position.array,ca=PBpts.g.attributes.color.array,za=PBpts.g.attributes.size.array;
  PB.forEach((b,i)=>{const B=bodyAU(b.k,ms),rel=[B[0]-O[0],B[1]-O[1],B[2]-O[2]],dO=Math.hypot(...rel),show=b.k!==k;b.dist=dO;a2v(rel,b.dir).normalize();const Rkm=b.k==='moon'?1737.4:PL.find(p=>p.k===b.k).rkm,ang=Math.atan(Rkm/(dO*AU)),D=500;
@@ -1013,17 +1016,16 @@ $('#pvDemo').onclick=()=>{const w=1200,h=800,r=rng(77),n=makeNoise(5,6,4,5),ch=[
  pvSet(w,h,ch,[],t('synthLbl'))};
 
 // ================= sight lines (Solar System) & Sun–planet arcs (sky) =================
-S.slFrom='earth';S.slTo='venus';S.fish='off';
-const SLK=()=>PL.filter(p=>!p.dwarf||S.fx.dwarf).map(p=>p.k);
-const sightG=new THREE.Group();SA.add(sightG);const SLINES={};
-for(const p of PL){const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(),V()]),lineMat(0x7ef0c0,.9));l.frustumCulled=false;sightG.add(l);SLINES[p.k]={l,mid:V(),txt:''}}
-const obsK=()=>S.focus&&SLINES[S.focus]?S.focus:'earth';
-const sightTargets=from=>{if(S.slTo==='obs'){if(S.view==='system'){const o=obsK();return o!==from?[o]:[]}return S.slFrom!==from?[S.slFrom]:[]}return S.slTo==='all'?SLK().filter(k=>k!==from):(S.slTo!==from?[S.slTo]:[])};
-function elongFrom(F,T){const a=[T[0]-F[0],T[1]-F[1],T[2]-F[2]],s=[-F[0],-F[1],-F[2]];return{d:vlen(a),el:Math.acos(clamp(vdot(a,s)/(vlen(a)*vlen(s)+1e-12),-1,1))*R2D}}
-function updSight(ms){const on=!!S.fx.sight&&S.view==='system';sightG.visible=on;if(!on)return;const tg=sightTargets(S.slFrom),F=bodyAU(S.slFrom,ms),fp=PA[S.slFrom].pos;
- for(const k in SLINES){const o=SLINES[k],vis=tg.includes(k)&&PA[k].grp.visible&&PA[S.slFrom].grp.visible;o.l.visible=vis;if(!vis)continue;const tp=PA[k].pos,pa=o.l.geometry.attributes.position;pa.setXYZ(0,fp.x,fp.y,fp.z);pa.setXYZ(1,tp.x,tp.y,tp.z);pa.needsUpdate=true;o.mid.copy(fp).lerp(tp,.5);
-  const e=elongFrom(F,bodyAU(k,ms));o.txt=`${t(S.slFrom)} → ${t(k)}: ${nf(e.d,3)} AU · ${nf(e.el,1)}° ${t('fromSun')}`}}
-for(const p of PL)SLINES[p.k].lb=addLabel('A','sight nodot',()=>SLINES[p.k].txt,v=>v.copy(SLINES[p.k].mid),{vis:()=>S.view==='system'&&!!S.fx.sight&&SLINES[p.k].l.visible});
+S.fish='off';S.links=[];
+const SLK=()=>PL.filter(p=>!p.dwarf||S.fx.dwarf).map(p=>p.k);const LKEYS=()=>['sun',...SLK(),'moon'];
+const posA=k=>k==='sun'?sunA.position:k==='moon'?MA.grp.position:PA[k].pos,visA=k=>k==='sun'?true:k==='moon'?MA.grp.visible:PA[k].grp.visible;
+const linkG=new THREE.Group();SA.add(linkG);const LMAX=12,LINKS=[];
+const LCOL=['#7ef0c0','#ffd27a','#ff8a80','#8fb6ff','#e6a0ff','#a0ffa0','#ffb547','#80e0ff','#ff80c0','#d0d0d0','#c0ff60','#ffa0a0'];
+for(let i=0;i<LMAX;i++){const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(),V()]),lineMat(0x7ef0c0,.95));l.frustumCulled=false;l.visible=false;linkG.add(l);const o={l,mid:V(),txt:''};LINKS.push(o);o.lb=addLabel('A','sight nodot',()=>o.txt,v=>v.copy(o.mid),{vis:()=>S.view==='system'&&o.l.visible})}
+const sightTargets=from=>{const s=new Set();for(const[a,b]of S.links){if(a===from&&b!=='sun'&&b!=='moon')s.add(b);if(b===from&&a!=='sun'&&a!=='moon')s.add(a)}if(!s.size)for(const[a,b]of S.links)for(const k of[a,b])if(k!==from&&k!=='sun'&&k!=='moon')s.add(k);return[...s]};
+function updSight(ms){const on=S.view==='system'&&S.links.length>0;linkG.visible=on;LINKS.forEach((o,i)=>{const L=S.links[i];const vis=on&&!!L&&L[0]!==L[1]&&visA(L[0])&&visA(L[1]);o.l.visible=vis;if(!vis)return;
+ const A=posA(L[0]),B=posA(L[1]),pa=o.l.geometry.attributes.position;pa.setXYZ(0,A.x,A.y,A.z);pa.setXYZ(1,B.x,B.y,B.z);pa.needsUpdate=true;o.l.material.color.set(L[2]||LCOL[i%LCOL.length]);o.mid.copy(A).lerp(B,.5);
+ const FA=bodyAU(L[0],ms),FB=bodyAU(L[1],ms),d=Math.hypot(FB[0]-FA[0],FB[1]-FA[1],FB[2]-FA[2]);o.txt=`${t(L[0])} — ${t(L[1])}: ${d<.02?nf(d*AU,0)+' km':nf(d,3)+' AU'} · ${nf(d*AU/CKMS/60,d<.02?3:1)} ${t('lightMin')}`})}
 const ARC_N=48,arcLine=()=>{const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({length:ARC_N+1},()=>V())),lineMat(0xffd27a,.85));l.frustumCulled=false;return l};
 const arcGB=new THREE.Group(),arcGP=new THREE.Group();SB.add(arcGB);SP.add(arcGP);const arcsB={},arcsP={};
 for(const p of SKY.list){arcsB[p.k]={l:arcLine(),mid:V(),txt:''};arcGB.add(arcsB[p.k].l)}for(const b of PB){arcsP[b.k]={l:arcLine(),mid:V(),txt:''};arcGP.add(arcsP[b.k].l)}
@@ -1035,9 +1037,13 @@ function updArcsP(){const on=!!S.fx.sunArc;arcGP.visible=on;if(!on)return;const 
  PB.forEach(b=>{const o=arcsP[b.k],vis=tg.includes(b.k)&&b.k!==S.pk;o.l.visible=vis;if(!vis)return;const el=setArc(o,PFR.sun,b.dir,1.45e4);o.txt=`${t(b.k)}: ${nf(el,1)}° ${t('fromSun')}`})}
 for(const p of SKY.list){const o=arcsB[p.k];o.lb=addLabel('B','sight nodot',()=>o.txt,v=>v.copy(o.mid).add(arcGB.position),{vis:()=>S.view==='observer'&&!!S.fx.sunArc&&o.l.visible})}
 for(const b of PB){const o=arcsP[b.k];o.lb=addLabel('P','sight nodot',()=>o.txt,v=>v.copy(o.mid),{vis:()=>S.view==='planet'&&!!S.fx.sunArc&&o.l.visible})}
-function refreshSightLabels(){{const n=placeName();if(pinLb.el.textContent!==n)pinLb.el.textContent=n;pinLb.el.classList.toggle('custom',S.place==='custom')}for(const o of[...Object.values(SLINES),...Object.values(arcsB),...Object.values(arcsP)])if(o.lb&&o.lb.shown)o.lb.el.textContent=o.txt}
-function renderSightUI(){const opts=(sel,all)=>(all?`<option value="obs" ${sel==='obs'?'selected':''}>${esc(t('obsPl'))}</option><option value="all" ${sel==='all'?'selected':''}>${esc(t('allPl'))}</option>`:'')+SLK().map(k=>`<option value="${k}" ${k===sel?'selected':''}>${esc(t(k))}</option>`).join('');$('#slFrom').innerHTML=opts(S.slFrom);$('#slTo').innerHTML=opts(S.slTo,1)}
-$('#slFrom').onchange=e=>{S.slFrom=e.target.value};$('#slTo').onchange=e=>{S.slTo=e.target.value;if(S.slTo==='obs'){if(!S.fx.sight&&!S.fx.sunArc){S.fx.sight=1;S.fx.sunArc=1;syncFx()}toast(t('obsHint'))}};
+function refreshSightLabels(){{const n=placeName();if(pinLb.el.textContent!==n)pinLb.el.textContent=n;pinLb.el.classList.toggle('custom',S.place==='custom')}for(const o of[...LINKS,...Object.values(arcsB),...Object.values(arcsP)])if(o.lb&&o.lb.shown)o.lb.el.textContent=o.txt}
+function renderSightUI(){const opts=sel=>LKEYS().map(k=>`<option value="${k}" ${k===sel?'selected':''}>${esc(t(k))}</option>`).join('');
+ $('#linkList').innerHTML=S.links.length?S.links.map((L,i)=>`<div class="lk" data-i="${i}"><select class="sel" data-p="0" aria-label="${esc(t('lineFrom'))}">${opts(L[0])}</select><select class="sel" data-p="1" aria-label="${esc(t('lineTo'))}">${opts(L[1])}</select><input type="color" value="${L[2]||LCOL[i%LCOL.length]}" aria-label="color"><button class="x" aria-label="${esc(t('linkDel'))}">✕</button></div>`).join(''):`<p class="mut">${esc(t('linkNone'))}</p>`}
+$('#linkList').addEventListener('change',e=>{const r=e.target.closest('.lk');if(!r)return;const L=S.links[+r.dataset.i];if(e.target.type==='color')L[2]=e.target.value;else L[+e.target.dataset.p]=e.target.value;if(S.view!=='system'&&!S.fx.sunArc)goView('system')});
+$('#linkList').addEventListener('click',e=>{const b=e.target.closest('.x');if(!b)return;S.links.splice(+b.closest('.lk').dataset.i,1);renderSightUI()});
+$('#linkAdd').onclick=()=>{if(S.links.length>=LMAX)return toast(t('linkMax'));const ks=LKEYS(),n=S.links.length,a0=n?S.links[n-1][1]:'earth';S.links.push([a0,ks[(ks.indexOf(a0)+1)%ks.length]]);renderSightUI();if(S.view!=='system'&&!S.fx.sunArc)goView('system')};
+$('#linkClear').onclick=()=>{S.links=[];renderSightUI()};
 
 // ================= whole-horizon view: fisheye & 360° panorama =================
 const fishRT=new THREE.WebGLCubeRenderTarget(BIG?1024:512),cubeCam=new THREE.CubeCamera(2e-5,4e4,fishRT);
@@ -1154,7 +1160,7 @@ function speak(txt){const ss=window.speechSynthesis;spQ=[];clearInterval(spKeep)
  setTimeout(()=>{if(!S.voice)return;chunks.forEach((c,i)=>{const u=new SpeechSynthesisUtterance(c.trim());if(v){u.voice=v;u.lang=v.lang}else u.lang=VLANG[L];u.rate=1;u.pitch=1;u.volume=1;
   u.onend=u.onerror=()=>{if(i===chunks.length-1&&CAP===myCap&&CAP)CAP.speaking=false};spQ.push(u);try{ss.speak(u)}catch(e){}});
   if(!isAndroid)spKeep=setInterval(()=>{try{if(!ss.speaking){clearInterval(spKeep);return}ss.pause();ss.resume()}catch(e){}},9000)},120)}
-function present(steps){CAP={steps,i:0,auto:true,el:0};$('#vinfo').hidden=true;document.body.classList.add('pres');renderPresSteps();runStep()}
+function present(steps){if(!CAP){FXSNAP={...S.fx};SKSNAP=S.sk}CAP={steps,i:0,auto:true,el:0};$('#vinfo').hidden=true;document.body.classList.add('pres');renderPresSteps();runStep()}
 function renderPresSteps(){const el=$('#presSteps');if(!CAP){el.innerHTML='';return}el.innerHTML=CAP.steps.map((st,i)=>{const c=capTxt(st);return`<button data-step="${i}" aria-current="${i===CAP.i}"><b>${i+1}</b><span>${esc(c[0])}<small>${esc(c[1].slice(0,90))}…</small></span></button>`}).join('');const cur=el.querySelector('[aria-current=true]');if(cur)cur.scrollIntoView({block:'nearest'})}
 document.addEventListener('click',e=>{const b=e.target.closest('#presSteps [data-step]');if(b&&CAP){CAP.i=+b.dataset.step;runStep()}});
 function runStep(){const st=CAP.steps[CAP.i];ANIMS=[];route.visible=false;CAP.el=0;CAP.end=false;S.track=null;S.ptrack=null;if(st.run)st.run();if(S.playing&&!st.fast){S.sk=SK.hour;updTime()}showCap();renderPresSteps();const c=capTxt(st);speak(c[0]+'. '+c[1])}
@@ -1168,7 +1174,7 @@ $('#capPrev').onclick=()=>{if(CAP&&CAP.i>0){CAP.i--;runStep()}};$('#capNext').on
 $('#capAuto').onclick=()=>{if(!CAP)return;if(CAP.end){CAP.i=0;CAP.auto=true;runStep();return}CAP.auto=!CAP.auto;showCap()};
 $('#capVoice').onclick=()=>{S.voice=!S.voice;if(S.voice){voiceUnlock();spWarned=false}try{localStorage.setItem('globus.voice',S.voice?'1':'')}catch(e){}$('#voiceChk').checked=S.voice;if(CAP){showCap();const c=capTxt(CAP.steps[CAP.i]);speak(c[0]+'. '+c[1])}};
 $('#voiceChk').onchange=e=>{S.voice=e.target.checked;if(S.voice){voiceUnlock();spWarned=false;speak(t('voiceTest'))}try{localStorage.setItem('globus.voice',S.voice?'1':'')}catch(er){}if(!S.voice)speak('')};
-$('#capClose').onclick=closeCap;function closeCap(){speak('');CAP=null;$('#caption').hidden=true;route.visible=false;document.body.classList.remove('pres');renderPresSteps()}
+let FXSNAP=null,SKSNAP=null;$('#capClose').onclick=closeCap;function closeCap(){speak('');CAP=null;if(FXSNAP&&$('#fxRestore').checked){const rs=S.fx.realScale!==FXSNAP.realScale||S.fx.geo!==FXSNAP.geo;Object.assign(S.fx,FXSNAP);if(rs)layoutKey='';if(SKSNAP!=null){S.sk=SKSNAP;updTime()}syncFx();renderChips()}FXSNAP=null;$('#caption').hidden=true;route.visible=false;document.body.classList.remove('pres');renderPresSteps()}
 function at(ms,sk,play){S.ms=ms;if(sk!=null)S.sk=sk;S.playing=!!play;updTime();updB(S.ms);EB.tilt.updateMatrixWorld(true)}
 const SK={min:12,tenmin:13,hour:14,day:16,week:17};
 function perp(v){const p=V().crossVectors(v,V().set(0,1,0));if(p.lengthSq()<1e-6)p.set(1,0,0);return p.normalize()}
@@ -1306,8 +1312,8 @@ function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
  else{const obs=v==='observer';EB.atmo.visible=fx.atmo&&!obs;EB.clouds.visible=fx.clouds&&!obs;EB.grid.visible=!!fx.grid;EB.axis.visible=fx.axis&&!obs;cones.visible=fx.cones&&!obs;rays.visible=fx.rays&&!obs;satG.visible=!!fx.sats;gravG.visible=fx.grav&&!obs;
   moonOrbit.visible=nodeLine.visible=fx.orbits&&!obs;pin.visible=!obs;pin.position.copy(ll2v(S.lat,S.lon,1.02,V()));pin.quaternion.setFromUnitVectors(Y,tmp.copy(pin.position).normalize().negate());
   trail.visible=ball.visible=mtn.visible=CN.n>0&&!obs;
-  let cam=camB;skyDome.visible=obs;EB.mat.uniforms.hz.value=obs?1:0;MB.mat.uniforms.sa.value=0;if(obs){updObserver();cam=camO;{const sa0=Math.sin((ST.sunAltObs!=null?ST.sunAltObs:0)*D2R);skyDome.position.copy(camO.position);skyMat.uniforms.up.value.copy(OBS.up);skyMat.uniforms.sun.value.copy(sunDirB);hazeCol(sa0,EB.mat.uniforms.haze.value);MB.mat.uniforms.sa.value=smooth(-.1,.15,sa0)}const a=ST.sunAltObs!=null?ST.sunAltObs:sunAlt(S.ms,S.lat,S.lon).alt;cTmp.copy(cNight).lerp(cDay,smooth(-8,10,a));cTmp.lerp(cTw,Math.exp(-(((a+1)/5)**2))*.45*(1-smooth(0,10,a)));R.setClearColor(cTmp);starsB.mat.uniforms.op.value=1-smooth(-14,-3,a)}
-  else{ctlB.rotateSpeed=clamp((camB.position.length()-1)*.45,.04,.6);ctlB.zoomSpeed=1;ctlB.update();R.setClearColor(0x000000);starsB.mat.uniforms.op.value=1}
+  let cam=camB;skyDome.visible=obs;EB.mat.uniforms.hz.value=obs?1:0;MB.mat.uniforms.sa.value=0;if(obs){updObserver();cam=camO;{const sa0=Math.sin((ST.sunAltObs!=null?ST.sunAltObs:0)*D2R);skyDome.position.copy(camO.position);skyMat.uniforms.up.value.copy(OBS.up);skyMat.uniforms.sun.value.copy(sunDirB);hazeCol(sa0,EB.mat.uniforms.haze.value);MB.mat.uniforms.sa.value=smooth(-.1,.15,sa0)}const a=ST.sunAltObs!=null?ST.sunAltObs:sunAlt(S.ms,S.lat,S.lon).alt;cTmp.copy(cNight).lerp(cDay,smooth(-8,10,a));cTmp.lerp(cTw,Math.exp(-(((a+1)/5)**2))*.45*(1-smooth(0,10,a)));R.setClearColor(cTmp);starsB.mat.uniforms.op.value=(1-smooth(-14,-3,a))*(S.starB||1)}
+  else{ctlB.rotateSpeed=clamp((camB.position.length()-1)*.45,.04,.6);ctlB.zoomSpeed=1;ctlB.update();R.setClearColor(0x000000);starsB.mat.uniforms.op.value=S.starB||1}
   starsB.mw.mat.uniforms.op.value=starsB.mat.uniforms.op.value*(obs?1:.8);starsB.grp.position.copy(cam.position);starsB.grp.rotation.x=EB.tilt.rotation.x;starsB.grp.visible=!!fx.stars||(obs&&!!fx.skylines);starsB.lm.opacity=obs?.35:.18;
   SKY.grp.visible=obs&&!!fx.skyPl;if(obs&&(fx.skyPl||fx.sunArc)){updSky(S.ms,cam,smooth(-9,2,ST.sunAltObs!=null?ST.sunAltObs:0));SKY.mat.uniforms.op.value=1}updArcsB();eclLine.visible=equLine.visible=obs&&!!fx.skylines;eclLine.position.copy(cam.position);
   skyPre(obs);if(obs&&S.fish!=='off')renderFish(SB,camO.position,OBS);else{PROJ=null;R.render(SB,cam)}updLabels(cam,'B',W,H);skyPost(obs&&S.fish==='off')}
@@ -1323,5 +1329,5 @@ const h0=(location.hash||'').slice(1);goView(['system','earth','seasons','observ
 updB(S.ms);EB.tilt.updateMatrixWorld(true);{const p=ll2v(S.lat,S.lon,1,V());EB.spin.localToWorld(p);camB.position.copy(p.normalize().multiplyScalar(3.4).add(V().set(0,.6,0)));ctlB.target.set(0,0,0)}
 resetCamA();
 requestAnimationFrame(frame);
-if(location.protocol==='file:')window.__dbg={eCv,lCv,moonCv,paintEarth,PV,standOn,PA,MA,S,camA,ctlA,camO};
+if(location.protocol==='file:')window.__dbg={eCv,lCv,moonCv,paintEarth,PV,standOn,PA,MA,S,camA,ctlA,camO,gravG,rays};
 }
