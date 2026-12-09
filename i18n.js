@@ -761,3 +761,9 @@ Object.assign(window.I18N.de,{"satLeo": "Niedrige Umlaufbahn (ISS, Hubble, Starl
 Object.assign(window.I18N.es,{"satLeo": "Órbita baja (ISS, Hubble, Starlink…)", "satWx": "Satélites meteorológicos", "satTv": "Satélites de TV (geoestacionarios)", "satGps": "GPS – EE. UU.", "satGal": "Galileo – Unión Europea", "satNote": "Los satélites de TV y meteorológicos permanecen sobre un punto fijo del ecuador (órbita geoestacionaria, 35 786 km). GPS (31 satélites, 6 planos) y Galileo (27, 3 planos) orbitan a unos 20–23 mil km. Posiciones ilustrativas: órbitas y periodos correctos, pero sin datos TLE actuales."});
 Object.assign(window.I18N.fr,{"satLeo": "Orbite basse (ISS, Hubble, Starlink…)", "satWx": "Satellites météo", "satTv": "Satellites TV (géostationnaires)", "satGps": "GPS – États-Unis", "satGal": "Galileo – Union européenne", "satNote": "Les satellites TV et météo restent au-dessus d’un point fixe de l’équateur (orbite géostationnaire, 35 786 km). GPS (31 satellites, 6 plans) et Galileo (27, 3 plans) orbitent vers 20–23 000 km. Positions illustratives : orbites et périodes justes, mais pas de données TLE en direct."});
 Object.assign(window.I18N.uk,{"satLeo": "Низька орбіта (МКС, Hubble, Starlink…)", "satWx": "Метеосупутники", "satTv": "Телевізійні супутники (геостаціонарні)", "satGps": "GPS – США", "satGal": "Galileo – Європейський Союз", "satNote": "Телевізійні й метеосупутники висять над сталою точкою екватора (геостаціонарна орбіта, 35 786 км). GPS (31 супутник, 6 площин) і Galileo (27, 3 площини) обертаються на висоті близько 20–23 тис. км. Положення умовні – правильні орбіти й періоди, але не актуальні дані TLE."});
+Object.assign(window.I18N.pl,{marker:"Znacznik"});
+Object.assign(window.I18N.en,{marker:"Marker"});
+Object.assign(window.I18N.de,{marker:"Markierung"});
+Object.assign(window.I18N.es,{marker:"Marcador"});
+Object.assign(window.I18N.fr,{marker:"Repère"});
+Object.assign(window.I18N.uk,{marker:"Позначка"});

@@ -138,6 +138,7 @@ body.lbl-s #labels .lb{font-size:10px}body.lbl-l #labels .lb{font-size:16px}
 .cbtn button,.mbtn{min-width:44px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--card)}
 #loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(8,12,22,.85);padding:10px 16px;border-radius:10px;font-size:13px;color:var(--mut)}
 #timebar{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:rgba(8,12,22,.86);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:14px;padding:7px 8px}
+#timebar #bPin[aria-pressed=true]{color:#ff8a80;border-color:#e5322d}#timebar #bPin{white-space:nowrap}
 #timebar button{height:40px;min-width:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px}
 #bPlay{background:var(--sun)!important;color:#1b1100;border-color:var(--sun)!important;font-weight:700}
 #speed{min-width:78px;text-align:center;font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap}
@@ -174,6 +175,7 @@ body.lbl-s #labels .lb{font-size:10px}body.lbl-l #labels .lb{font-size:16px}
     <output id="speed"></output>
     <div id="clock"></div>
     <input id="dt" type="datetime-local" step="1" aria-label="date">
+    <button id="bPin" aria-pressed="true"></button>
     <button id="bNow" data-i18n="now">Teraz</button>
   </div>
 </section>
