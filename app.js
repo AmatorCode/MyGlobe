@@ -158,9 +158,13 @@ const ECL=[
  ['s',Date.UTC(2028,6,22,2,56),'eTotal','Australia, Nowa Zelandia|Australia, New Zealand|Australien, Neuseeland|Australia, Nueva Zelanda|Australie, Nouvelle-Zélande|Австралія, Нова Зеландія'],
  ['l',Date.UTC(2025,2,14,6,59),'eTotal',''],['l',Date.UTC(2025,8,7,18,12),'eTotal',''],['l',Date.UTC(2026,2,3,11,34),'eTotal',''],['l',Date.UTC(2026,7,28,4,13),'ePartial',''],['l',Date.UTC(2028,11,31,16,52),'eTotal','']
 ];
-const SATS=[{id:'iss',n:'ISS',alt:420,inc:51.64,raan:40,ph:0},{id:'hst',n:'Hubble',alt:535,inc:28.47,raan:130,ph:2},{id:'stl',n:'Starlink',alt:550,inc:53,raan:250,ph:4},
- {id:'sso',n:'Sentinel-2',alt:786,inc:98.6,raan:300,ph:1},{id:'gps',n:'GPS',alt:20200,inc:55,raan:70,ph:3},{id:'geo',n:'geo',alt:35786,inc:0,raan:0,ph:0,geo:1,lon:19}]
- .map(s=>{const a=RE+s.alt;s.P=TAU*Math.sqrt(a*a*a/MU);s.v=Math.sqrt(MU/a);return s});
+const SATS=[{id:'iss',n:'ISS',alt:420,inc:51.64,raan:40,ph:0,g:'leo'},{id:'tgo',n:'Tiangong',alt:385,inc:41.5,raan:200,ph:1.3,g:'leo'},{id:'hst',n:'Hubble',alt:535,inc:28.47,raan:130,ph:2,g:'leo'},{id:'stl',n:'Starlink',alt:550,inc:53,raan:250,ph:4,g:'leo'},
+ {id:'sso',n:'Sentinel-2',alt:786,inc:98.6,raan:300,ph:1,g:'leo'},{id:'lsat',n:'Landsat 9',alt:705,inc:98.2,raan:320,ph:3.5,g:'leo'},{id:'irid',n:'Iridium',alt:780,inc:86.4,raan:15,ph:5,g:'leo'},{id:'ow',n:'OneWeb',alt:1200,inc:87.9,raan:95,ph:2.6,g:'leo'},
+ {id:'noaa',n:'NOAA-20',alt:825,inc:98.7,raan:340,ph:.7,g:'wx'},{id:'mtg',n:'Meteosat',alt:35786,inc:0,raan:0,ph:0,geo:1,lon:0,g:'wx'},{id:'goese',n:'GOES-East',alt:35786,inc:0,raan:0,ph:0,geo:1,lon:-75.2,g:'wx'},{id:'goesw',n:'GOES-West',alt:35786,inc:0,raan:0,ph:0,geo:1,lon:-137,g:'wx'},{id:'him',n:'Himawari-9',alt:35786,inc:0,raan:0,ph:0,geo:1,lon:140.7,g:'wx'},
+ ...[['Astra 1 (19,2°E)',19.2],['Hot Bird (13°E)',13],['Eutelsat 7 (7°E)',7],['Astra 2 (28,2°E)',28.2],['Astra 3 (23,5°E)',23.5],['Thor (0,8°W)',-.8],['Nilesat (7°W)',-7],['Hispasat (30°W)',-30],['Intelsat 901 (27,5°W)',-27.5],['Türksat (42°E)',42],['Badr (26°E)',26],['AsiaSat 5 (100,5°E)',100.5],['DirecTV (101°W)',-101],['EchoStar (110°W)',-110],['Amazonas (61°W)',-61]].map(([n,l],i)=>({id:'tv'+i,n,alt:35786,inc:0,raan:0,ph:0,geo:1,lon:l,g:'tv',lbl:i<6||l<-60||l>90})),
+ ...[6,5,5,5,5,5].flatMap((n,pl)=>Array.from({length:n},(_,k)=>[pl,k,n])).map(([pl,k,n],i)=>{return{id:'gps'+i,n:'GPS '+'ABCDEF'[pl]+(k+1),alt:20180,inc:55,raan:pl*60+10,ph:k*TAU/n+pl*.55,g:'gps',lbl:k===0,line:k===0}}),
+ ...Array.from({length:27},(_,i)=>{const pl=i%3,k=Math.floor(i/3);return{id:'gal'+i,n:'Galileo '+'ABC'[pl]+(k+1),alt:23222,inc:56,raan:pl*120+40,ph:k*TAU/9+pl*TAU/27,g:'gal',lbl:k===0,line:k===0}})]
+.map(s=>{const a=RE+s.alt;s.P=TAU*Math.sqrt(a*a*a/MU);s.v=Math.sqrt(MU/a);return s});
 
 // ================= renderer & scenes =================
 const stage=$('#stage'),cv=$('#gl');
@@ -403,8 +407,9 @@ const gravG=new THREE.Group();(()=>{for(let i=0;i<26;i++){const lat=Math.asin(2*
 // satellites
 const satG=new THREE.Group();EB.tilt.add(satG);
 function satEq(s,u,r,v){const i=s.inc*D2R,O=s.raan*D2R,x=Math.cos(u),y=Math.sin(u),y1=y*Math.cos(i),z1=y*Math.sin(i),xe=x*Math.cos(O)-y1*Math.sin(O),ye=x*Math.sin(O)+y1*Math.cos(O);return v.set(xe*r,z1*r,-ye*r)}
-for(const s of SATS){const r=1+s.alt/RE,p=[];for(let i=0;i<=180;i++)p.push(satEq(s,i/180*TAU,r,V()));s.line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(p),lineMat(s.geo?0xffd68a:0x7fdcff,.35));
- s.dot=new THREE.Mesh(new THREE.SphereGeometry(s.alt>2e4?.05:.018,10,8),new THREE.MeshBasicMaterial({color:0xbff0ff}));satG.add(s.line,s.dot);s.pos=V()}
+const SATC={leo:0x7fdcff,wx:0x9dffa8,tv:0xffd68a,gps:0x7cff7c,gal:0x8fa8ff};S.satOn={leo:1,wx:1,tv:1,gps:1,gal:1};let geoRing=false;
+for(const s of SATS){const r=1+s.alt/RE,c=SATC[s.g];if(s.line!==false&&!(s.geo&&geoRing)){const p=[];for(let i=0;i<=180;i++)p.push(satEq(s,i/180*TAU,r,V()));s.line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(p),lineMat(c,s.geo?.25:.3));satG.add(s.line);if(s.geo)geoRing=true}else s.line=null;
+ s.dot=new THREE.Mesh(new THREE.SphereGeometry(s.alt>2e4?.04:.018,10,8),new THREE.MeshBasicMaterial({color:c}));satG.add(s.dot);s.pos=V();if(s.lbl===undefined)s.lbl=true}
 // place pin
 const pin=new THREE.Mesh(new THREE.ConeGeometry(.012,.05,10),new THREE.MeshBasicMaterial({color:0xe5322d}));EB.spin.add(pin);
 // flight route
@@ -503,7 +508,7 @@ addLabel('B','pl',()=>t('sun'),v=>v.copy(sunSpr.position),{occ:1,vis:()=>S.view=
 for(const c of CITIES)addLabel('B','city',()=>pick(c.n),v=>{ll2v(c.lat,c.lon,1.004,v);EB.spin.localToWorld(v)},{occ:1,vis:()=>S.fx.cities&&S.view==='earth'&&c.id!==S.place});
 const pinLb=addLabel('B','pin',()=>placeName(),v=>{ll2v(S.lat,S.lon,1.03,v);EB.spin.localToWorld(v)},{occ:1,vis:()=>S.view==='earth',click:()=>{if(S.place==='custom')removeMarker()}});
 function removeMarker(){setPlace(S.prevPlace&&S.prevPlace!=='custom'?S.prevPlace:'waw',false)}
-for(const s of SATS)addLabel('B','sat',()=>s.geo?t('satGeo'):s.n,v=>{v.copy(s.pos);EB.tilt.localToWorld(v)},{occ:1,vis:()=>S.fx.sats&&isB()});
+for(const s of SATS)if(s.lbl)addLabel('B','sat',()=>s.g==='gps'?'GPS':s.g==='gal'?'Galileo':s.n,v=>{v.copy(s.pos);EB.tilt.localToWorld(v)},{occ:1,vis:()=>S.fx.sats&&!!S.satOn[s.g]&&isB()});
 const STL=[['Polaris','Polaris|Polaris|Polarstern|Polaris|Polaire|Полярна'],['Megrez','Wielki Wóz|Big Dipper|Großer Wagen|Osa Mayor (Carro)|Grande Ourse|Великий Віз'],['Alnilam','Orion|Orion|Orion|Orión|Orion|Оріон'],
  ['Gacrux','Krzyż Południa|Southern Cross|Kreuz des Südens|Cruz del Sur|Croix du Sud|Південний Хрест'],['Sirius','Syriusz|Sirius|Sirius|Sirio|Sirius|Сіріус'],['AlphaCen','α Centauri|α Centauri|α Centauri|α Centauri|α Centauri|α Центавра']];
 for(const[s,n]of STL){const b=BRIGHT.find(x=>x[0]===s);addLabel('B','star',()=>pick(n),v=>{starV(b[1],b[2],starsB.rad,v);starsB.grp.localToWorld(v)},{vis:()=>S.view==='observer'&&S.fx.stars&&starsB.mat.uniforms.op.value>.25})}
@@ -541,7 +546,7 @@ function updB(ms){const s=sunEcl(ms);ecl2v(s.lam,0,1,sunDirB);const sunD=s.R*AU/
   moonOrbit.geometry.dispose();moonOrbit.geometry=new THREE.BufferGeometry().setFromPoints(pts);
   const nd=ecl2v(m.node,0,66*md,V());nodeLine.geometry.dispose();nodeLine.geometry=new THREE.BufferGeometry().setFromPoints([nd.clone().negate(),nd]);nodeLine.computeLineDistances();nodeLine.material.dashSize=nodeLine.material.gapSize=md*1.5}
  // satellites
- const sec=dJ(ms)*86400;for(const s of SATS){const u=s.geo?(g+s.lon)*D2R:s.ph+TAU*(sec%s.P)/s.P;satEq(s,u,1+s.alt/RE,s.pos);s.dot.position.copy(s.pos)}
+ const sec=dJ(ms)*86400;for(const s of SATS){const u=s.geo?(g+s.lon)*D2R:s.ph+TAU*(sec%s.P)/s.P;satEq(s,u,1+s.alt/RE,s.pos);s.dot.position.copy(s.pos);const on=!!S.satOn[s.g];s.dot.visible=on;if(s.line)s.line.visible=s.geo?SATS.some(x=>x.geo&&S.satOn[x.g]):on}
  ST={s,m,sunD,g,ms,elong:n360(m.lam-s.lam)}}
 const ghostDates=()=>{const y=new Date(S.ms).getUTCFullYear();return[Date.UTC(y,2,20,12),Date.UTC(y,5,21,12),Date.UTC(y,8,22,12),Date.UTC(y,11,21,12)]};
 let layoutKey='';
@@ -680,7 +685,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-proof]');i
 function renderEcl(){const li=(e,i)=>`<li><span>${esc(fUTC(e[1]))}<small>${esc(t(e[2]))}${e[3]?' · '+esc(pick(e[3])):''}</small></span><button data-ecl="${i}">${esc(t('show'))}</button></li>`;
  $('#eclS').innerHTML=ECL.map((e,i)=>e[0]==='s'?li(e,i):'').join('');$('#eclL').innerHTML=ECL.map((e,i)=>e[0]==='l'?li(e,i):'').join('')}
 function renderLatPre(){$('#latPre').innerHTML=['waw','tro','cai','sin','syd','mcm'].map(id=>`<button data-lat="${city(id).lat}">${esc(pick(city(id).n).replace(/ \(.*/,''))}</button>`).join('');$$('#latPre button').forEach(b=>b.onclick=()=>{S.seaLat=+b.dataset.lat;seaLat.value=S.seaLat})}
-function renderSats(){$('#satT').innerHTML=`<tr><td></td><td>${esc(t('satAlt'))} · ${esc(t('satPer'))} · ${esc(t('satV'))}</td></tr>`+SATS.map(s=>`<tr><td>${esc(s.geo?t('satGeo'):s.n)}</td><td>${nf(s.alt)} km · ${esc(fDur(s.P))} · ${nf(s.v,2)} km/s</td></tr>`).join('')}
+function renderSats(){const G=[['leo','satLeo'],['wx','satWx'],['tv','satTv'],['gps','satGps'],['gal','satGal']];
+ $('#satGrp').innerHTML=G.map(([g,k])=>`<label class="row"><input type="checkbox" data-satg="${g}" ${S.satOn[g]?'checked':''}><span style="color:#${SATC[g].toString(16).padStart(6,'0')}">●</span> <span>${esc(t(k))} (${SATS.filter(s=>s.g===g).length})</span></label>`).join('');
+ const rows=[];for(const s of SATS){if(s.g==='gps'||s.g==='gal'){if(!rows.some(r=>r.g===s.g))rows.push({...s,n:(s.g==='gps'?'GPS (USA)':'Galileo (UE)')+' ×'+SATS.filter(x=>x.g===s.g).length})}else rows.push(s)}
+ $('#satT').innerHTML=`<tr><td></td><td>${esc(t('satAlt'))} · ${esc(t('satPer'))} · ${esc(t('satV'))}</td></tr>`+rows.map(s=>`<tr><td>${esc(s.n)}</td><td>${nf(s.alt)} km · ${esc(fDur(s.P))} · ${nf(s.v,2)} km/s</td></tr>`).join('')}
+document.addEventListener('change',e=>{const c=e.target.closest&&e.target.closest('[data-satg]');if(!c)return;S.satOn[c.dataset.satg]=c.checked?1:0;if(c.checked&&!S.fx.sats){S.fx.sats=1;syncFx()}if(S.view!=='earth')goView('earth',true)});
 function renderWeights(){$('#massOut').textContent=S.mass+' kg';const G=[['moon',1.62],...PL.map(p=>[p.k,p.g]),['sun',274]];
  $('#wT').innerHTML=G.map(([k,g])=>`<tr><td>${esc(t(k))} <small>(${nf(g,2)} m/s²)</small></td><td>${nf(S.mass*g/9.81,1)} kg · ${nf(S.mass*g)} N</td></tr>`).join('')}
 function buildLang(){$('#lang').innerHTML=LANGS.map(l=>`<option value="${l}" ${l===L?'selected':''}>${LNAMES[l]}</option>`).join('')}
