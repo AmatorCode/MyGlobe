@@ -466,15 +466,24 @@ const trailsA=PL.filter(p=>p.k!=='earth'&&!p.dwarf).map(p=>{const l=new THREE.Li
 let lastTrail=-1e15;
 function buildTrails(ms){lastTrail=ms;for(const tr of trailsA){const pts=[];for(let i=-200;i<=200;i++){const tm=ms+i*3*864e5,e=helio(PL[2],tm),q=helio(tr.p,tm),x=q[0]-e[0],y=q[1]-e[1],z=q[2]-e[2],r=Math.hypot(x,y,z),k=dispK(r);pts.push(V().set(x*k,z*k,-y*k))}tr.l.geometry.dispose();tr.l.geometry=new THREE.BufferGeometry().setFromPoints(pts)}}
 function circGeo(r,n){const p=[];for(let i=0;i<=n;i++){const a=i/n*TAU;p.push(V().set(Math.cos(a)*r,0,Math.sin(a)*r))}return new THREE.BufferGeometry().setFromPoints(p)}
-const MCOL={io:0xe6d36a,europa:0xd9cdb8,ganymede:0x9c8f80,callisto:0x6e6358,titan:0xd9a54a,triton:0xcfc6c2};
+const MCOL={io:0xe6d36a,europa:0xd9cdb8,ganymede:0x9c8f80,callisto:0x6e6358,titan:0xd9a54a,triton:0xcfc6c2,amalthea:0xa8584a,enceladus:0xf4f6f8,mimas:0xbdbab4,tethys:0xdcdad6,dione:0xcfcbc4,rhea:0xc6c2ba,iapetus:0x8a7a68,hyperion:0xb59a7c,phoebe:0x5e5852,miranda:0xb8b6b2,ariel:0xc9c6c0,umbriel:0x7a7672,oberon:0x9c938a,proteus:0x6c6864,nereid:0xa49e98,charon:0x9a948c};
+const MCOUNT={mercury:0,venus:0,earth:1,mars:2,jupiter:115,saturn:292,uranus:29,neptune:16,pluto:5};
 const MOONS=[['io','jupiter',421700,1.769,1821.6,'Io|Io|Io|Ío|Io|Іо'],['europa','jupiter',671034,3.551,1560.8,'Europa|Europa|Europa|Europa|Europe|Європа'],['ganymede','jupiter',1070412,7.155,2634.1,'Ganimedes|Ganymede|Ganymed|Ganímedes|Ganymède|Ганімед'],
  ['callisto','jupiter',1882709,16.689,2410.3,'Kallisto|Callisto|Kallisto|Calisto|Callisto|Каллісто'],['titan','saturn',1221870,15.945,2574.7,'Tytan|Titan|Titan|Titán|Titan|Титан'],['phobos','mars',9376,.3189,11.3,'Fobos|Phobos|Phobos|Fobos|Phobos|Фобос'],
- ['deimos','mars',23463,1.2624,6.2,'Deimos|Deimos|Deimos|Deimos|Déimos|Деймос'],['titania','uranus',435910,8.706,788.9,'Tytania|Titania|Titania|Titania|Titania|Титанія'],['triton','neptune',354759,-5.877,1353.4,'Tryton|Triton|Triton|Tritón|Triton|Тритон']]
+ ['deimos','mars',23463,1.2624,6.2,'Deimos|Deimos|Deimos|Deimos|Déimos|Деймос'],['titania','uranus',435910,8.706,788.9,'Tytania|Titania|Titania|Titania|Titania|Титанія'],['triton','neptune',354759,-5.877,1353.4,'Tryton|Triton|Triton|Tritón|Triton|Тритон'],
+ ['amalthea','jupiter',181366,.498,83.5,'Amaltea|Amalthea|Amalthea|Amaltea|Amalthée|Амальтея'],['himalia','jupiter',11461000,250.56,70,'Himalia|Himalia|Himalia|Himalia|Himalia|Гімалія'],
+ ['mimas','saturn',185539,.942,198.2,'Mimas|Mimas|Mimas|Mimas|Mimas|Мімас'],['enceladus','saturn',237948,1.370,252.1,'Enceladus|Enceladus|Enceladus|Encélado|Encelade|Енцелад'],['tethys','saturn',294619,1.888,531.1,'Tetyda|Tethys|Tethys|Tetis|Téthys|Тефія'],
+ ['dione','saturn',377396,2.737,561.4,'Dione|Dione|Dione|Dione|Dioné|Діона'],['rhea','saturn',527108,4.518,763.8,'Rea|Rhea|Rhea|Rea|Rhéa|Рея'],['hyperion','saturn',1481010,21.277,135,'Hyperion|Hyperion|Hyperion|Hiperión|Hypérion|Гіперіон'],
+ ['iapetus','saturn',3560820,79.33,734.5,'Japet|Iapetus|Iapetus|Jápeto|Japet|Япет'],['phoebe','saturn',12947780,-550.3,106.5,'Febe|Phoebe|Phoebe|Febe|Phœbé|Феба'],
+ ['miranda','uranus',129390,1.413,235.8,'Miranda|Miranda|Miranda|Miranda|Miranda|Міранда'],['ariel','uranus',190900,2.520,578.9,'Ariel|Ariel|Ariel|Ariel|Ariel|Аріель'],['umbriel','uranus',266000,4.144,584.7,'Umbriel|Umbriel|Umbriel|Umbriel|Umbriel|Умбріель'],['oberon','uranus',583520,13.463,761.4,'Oberon|Oberon|Oberon|Oberón|Obéron|Оберон'],
+ ['proteus','neptune',117647,1.122,210,'Proteusz|Proteus|Proteus|Proteo|Protée|Протей'],['nereid','neptune',5513818,360.13,170,'Nereida|Nereid|Nereid|Nereida|Néréide|Нереїда'],
+ ['charon','pluto',19591,6.387,606,'Charon|Charon|Charon|Caronte|Charon|Харон'],['styx','pluto',42656,20.16,5,'Styks|Styx|Styx|Estigia|Styx|Стікс'],['nix','pluto',48694,24.85,20,'Nix|Nix|Nix|Nix|Nix|Нікта'],['kerberos','pluto',57783,32.17,6,'Kerberos|Kerberos|Kerberos|Cerbero|Cerbère|Кербер'],['hydra','pluto',64738,38.2,25,'Hydra|Hydra|Hydra|Hidra|Hydre|Гідра']]
+ .filter(a=>PA[a[1]])
  .map((a,i)=>{const m={k:a[0],p:a[1],a:a[2],P:a[3],r:a[4],n:a[5],ph:i*1.7,wp:V()};const o=PA[m.p];m.mesh=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),new THREE.MeshStandardMaterial({color:MCOL[m.k]||0x9a8f86,roughness:1}));m.mesh.userData.key=m.k;
   m.orb=new THREE.Line(circGeo(1,128),lineMat(0xa0b0c8,.25));o.tilt.add(m.mesh,m.orb);return m});
 function buildExtras(ms){const real=S.fx.realScale&&S.view!=='seasons';const pts=[];for(let i=0;i<=500;i++){const xyz=kep(HAL,i/500*TAU),r=Math.hypot(...xyz),k=dispK(r);pts.push(V().set(xyz[0]*k,xyz[2]*k,-xyz[1]*k))}HAL.orbit.geometry.dispose();HAL.orbit.geometry=new THREE.BufferGeometry().setFromPoints(pts);
  hzRing.geometry.dispose();hzRing.geometry=new THREE.RingGeometry(.95*dispK(.95),1.67*dispK(1.67),128);
- for(const m of MOONS){const Rp=PA[m.p].p.rkm,d=real?m.a/Rp:1.6+1.2*Math.sqrt(m.a/Rp);m.d=d;m.orb.scale.setScalar(d);m.mesh.scale.setScalar(real?m.r/Rp:Math.max(.06,2.5*m.r/Rp))}}
+ for(const m of MOONS){const Rp=PA[m.p].p.rkm,d=real?m.a/Rp:1.6+1.2*Math.sqrt(m.a/Rp);m.d=d;m.orb.scale.setScalar(d);m.mesh.scale.setScalar(real?m.r/Rp:Math.min(.5,Math.max(.06,2.5*m.r/Rp)))}}
 function updExtras(ms,days,sea,real,geo){const sys=S.view==='system';
  const sh=sys&&S.fx.dwarf&&!geo;HAL.nuc.visible=HAL.tail.visible=sh;HAL.orbit.visible=sh&&S.fx.orbits;
  if(sh){const xyz=halleyXYZ(ms),r=Math.hypot(...xyz);placeA(xyz,HAL.pos);HAL.nuc.position.copy(HAL.pos);HAL.nuc.scale.setScalar(real?.02:.12);
@@ -1164,7 +1173,7 @@ function planetCard(ms){const el=$('#cPlanet'),sys=S.view==='system',k=S.focus;$
   rows=[[t('pPeriod'),`${nf(HAL.P/864e5/365.25,1)} ${t('years')}`],[t('pPeri'),au(HAL.a*(1-HAL.e))],[t('pDist'),au(r)],[t('pFromEarth'),au(dE(xyz))],[t('pNextPeri'),fdate(np,{year:'numeric',month:'long'})]]}
  else if(PA[k]){const p=PL.find(q=>q.k===k),xyz=helio(p,ms),r=Math.hypot(...xyz),a=p.el[0],yd=365.25*Math.pow(a,1.5),rh=Math.abs(p.rot),v=Math.sqrt(GMS*(2/(r*AU)-1/(a*AU)));
   rows=[[t('pDiam'),nf(2*p.rkm)+' km'],[t('pDist'),au(r)],...(k!=='earth'?[[t('pFromEarth'),au(dE(xyz))]]:[]),[t('pSpeed'),nf(v,1)+' km/s'],[t('pYear'),yd<800?`${nf(yd)} ${t('days')}`:`${nf(yd/365.25,1)} ${t('years')}`],
-   [t('pDayLen'),(rh>48?`${nf(rh/24,1)} ${t('days')}`:`${Math.floor(rh)} h ${Math.round(rh%1*60)} min`)+(p.rot<0?' ↺':'')],[t('pGrav'),nf(p.g,2)+' m/s²'],[t('pLight'),`${nf(r*AU/CKMS/60,1)} ${t('cMin')}`]]}
+   [t('pDayLen'),(rh>48?`${nf(rh/24,1)} ${t('days')}`:`${Math.floor(rh)} h ${Math.round(rh%1*60)} min`)+(p.rot<0?' ↺':'')],[t('pGrav'),nf(p.g,2)+' m/s²'],[t('pLight'),`${nf(r*AU/CKMS/60,1)} ${t('cMin')}`],...(MCOUNT[k]!=null?[[t('pMoons'),MCOUNT[k]?`${MCOUNT[k]} · ${t('pMoonsShown')}: ${MOONS.filter(m=>m.p===k).length+(k==='earth'?1:0)}${['jupiter','saturn'].includes(k)?' · '+t('pMoonsNote'):''}`:'0']]:[])]}
  else{const m=MOONS.find(x=>x.k===k);if(!m){el.innerHTML='';return}title=pick(m.n);fact=I18N.en['mf_'+k]?t('mf_'+k):'';
   rows=[[t('pMoonOf'),t(m.p)],[t('pDiam'),nf(2*m.r)+' km'],[t('pDistPl'),nf(m.a)+' km'],[t('pPeriod'),`${nf(Math.abs(m.P),2)} ${t('days')}${m.P<0?' ↺':''}`]]}
  el.innerHTML=`<h4>${esc(title)}</h4><table class="kv">${rows.map(r=>row(r[0],r[1])).join('')}</table>${fact?`<p>${esc(fact)}</p>`:''}${(PA[k]||k==='earth')&&k!=='sun'?`<p class="note" style="color:var(--sun)!important">${esc(t('standHint'))}</p>`:''}`;
