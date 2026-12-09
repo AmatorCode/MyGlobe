@@ -1,5 +1,7 @@
 {
 'use strict';
+// three.js hides an object only when visible===false; effect flags are 0/1, so coerce every assignment to a real boolean
+try{const P=THREE.Object3D&&THREE.Object3D.prototype;if(P&&!Object.getOwnPropertyDescriptor(P,'visible'))Object.defineProperty(P,'visible',{configurable:true,get(){return this._vis!==false},set(v){this._vis=!!v}})}catch(e){}
 // ================= helpers =================
 const D2R=Math.PI/180,R2D=180/Math.PI,TAU=Math.PI*2;
 const RE=6371,AU=149597870.7,RSUN=109.2,RMOON=0.2727,MU=398600.4418,CKMS=299792.458;
